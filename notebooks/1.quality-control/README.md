@@ -18,7 +18,7 @@ The two notebooks are independent and can run in either order.
 
 ## Input
 
-- Single-cell profiles: `../0.prepare-profiles/results/single-cell-profiles/`
+- Single-cell profiles: `../0.prepare-profiles/results/single-cell-profiles/`. Each plate has a `<plate>.parquet` file, which both notebooks read, and a `<plate>_missing-values.csv` file, which notebook 01 reads.
 - Plate layout: `../../data/metadata/` (`platemap.csv`, `ligands.csv`)
 - Images and masks, through `../../data/sc-profiles/`, for the example pictures.
 
