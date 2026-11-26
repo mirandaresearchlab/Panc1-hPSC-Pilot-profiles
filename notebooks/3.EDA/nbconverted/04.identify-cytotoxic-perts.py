@@ -7,9 +7,11 @@
 # 
 # We count the cells in each well from the single-cell profiles. Then we compare every treatment with the DMSO wells of the same plate and cell line. A treatment is **cytotoxic** when its cell count falls more than 3 robust standard deviations (SD) below DMSO.
 # 
-# Cell number also changes how cells look: in DMSO wells, 23–59% of features follow cell number (notebook 01). So, for the treatments that change the cells, we also ask whether their profile change looks like a DMSO well with fewer cells (section 5).
+# Cell number also changes how cells look: in DMSO wells, 21–57% of features follow cell number (notebook 01). So, for the treatments that change the cells, we also ask whether their profile change looks like a DMSO well with fewer cells (section 5).
 # 
 # Sections: 1. count cells per well, 2. set the threshold from the DMSO wells, 3. call cytotoxic treatments, 4. cell loss per treatment, 5. do the profile changes come from the cell loss?
+# 
+# The counts include all segmented objects, also the debris objects that profile QC removes, so they are higher than the true number of cells.
 # 
 # ## Setup
 # 
@@ -142,8 +144,8 @@ time_sort(wells.group_by("time_point", "cell_line").agg(wells=pl.len(), dmso_wel
 
 # **Result:**
 # 
-# - The data hold 1,140 wells and 2,647,721 cells. Each plate and cell line has 127 DMSO wells and 21 treatments × 3 wells.
-# - 3 wells have one field of view without cells (24h plate, CL1). They sit inside the low-count area of notebook 02.
+# - The data hold 1,140 wells and 3,887,050 cells. Each plate and cell line has 127 DMSO wells and 21 treatments × 3 wells.
+# - 8 wells have a field of view without cells, on all 3 plates. The segmentation finds no nucleus in a few sparse images (see `1.quality-control/01.dataset-qc-report.ipynb`, section 3). Two of these wells (24h plate, CL1) sit inside the low-count area of notebook 02.
 
 # ## 2. Set the threshold from the DMSO wells
 # 
@@ -195,10 +197,10 @@ dmso_table.with_columns(pl.selectors.float().round(2))
 
 # **Result: PASS.**
 # 
-# - The robust SD of DMSO is 7–13% on the 1h and 4h plates and for CL2 at 24h. So the threshold lies at 61–78% of DMSO.
-# - CL1 at 24h is much noisier (robust SD 22%), because of the low-count area of the plate. Its threshold is 33% of DMSO, so the rule calls only a strong cell loss on this plate.
-# - At 3 SD, the rule calls at most 0.22% of random DMSO sets (0.07 false calls expected in 126 tests).
-# - At 2 SD, it would call up to 2.7% (about 1.6 false calls expected). So we keep 3 SD.
+# - The robust SD of DMSO is 7–11% on the 1h and 4h plates and for CL2 at 24h. So the threshold lies at 67–80% of DMSO.
+# - CL1 at 24h is much noisier (robust SD 21%), because of the low-count area of the plate. Its threshold is 38% of DMSO, so the rule calls only a strong cell loss on this plate.
+# - At 3 SD, the rule calls at most 0.11% of random DMSO sets (0.03 false calls expected in 126 tests).
+# - At 2 SD, it would call up to 2.3% (about 1 false call expected). So we keep 3 SD.
 
 # ## 3. Call cytotoxic treatments
 # 
@@ -237,13 +239,16 @@ calls.filter(pl.col("median_z") <= -2).sort("median_z").drop("n_wells", "treatme
 
 # **Result: PASS.**
 # 
-# - 6 of 126 tests are cytotoxic, all in CL2 at 24h: **CBK600005** (64%, 50%, 51% of DMSO at 0.2, 0.67, 2 mM) and **CBK200566** (71%, 57%, 57%). All 3 wells of each call are at least 2.5 SD below DMSO.
+# - 7 of 126 tests are cytotoxic, all at 24h:
+#   - CL2: **CBK200566** at all 3 doses (70%, 55%, 54% of DMSO at 0.2, 0.67, 2 mM), and **CBK600005** at 0.67 and 2 mM (71%, 63%).
+#   - CL1: **CBK600005** at 0.2 and 0.67 mM (24%, 35%).
+# - Each call has at least 2 of its 3 wells below the threshold, and 4 calls have all 3 wells below it.
 # - The rule calls nothing at 1h or 4h.
 # - CL1 at 24h has near misses that roughly halve the cell count:
-#   - CBK600005 (33%, 48%, 54%). The 0.2 mM dose just misses, at −2.99 SD.
-#   - TGFβ1 5 and 10 ng/ml (50%, 52%).
-#   - CBK175924 0.67 mM (49%), but one of its wells is normal.
-# - These near misses do not pass, because the DMSO wells of this plate vary so much.
+#   - CBK600005 2 mM (39%, −2.95 SD).
+#   - TGFβ1 5 and 10 ng/ml (53%, 52%).
+#   - CBK175924 0.67 mM (51%), but one of its wells is normal.
+# - CBK600005 0.2 mM in CL2 keeps 97% of the DMSO cell count, so its cell loss does not follow the dose.
 
 # ## 4. Cell loss per treatment
 # 
@@ -333,8 +338,8 @@ save_fig(fig, "02_cytotoxicity_replicate-wells")
 
 # **Result:**
 # 
-# - CL2 at 24h: the CBK200566 and CBK600005 wells sit as a group below or near the threshold, so no single well drives the calls. One CBK041498 0.67 mM well has only 17% of DMSO cells, but its 2 replicates are normal.
-# - CL1 at 24h: many DMSO wells have only 40–60% of the median, the same range as TGFβ1, CBK175924 and CBK600005. So on this plate, a cell loss cannot be told apart from the low-count area.
+# - CL2 at 24h: the CBK200566 and CBK600005 wells sit as a group below or near the threshold, so no single well drives the calls. One CBK041498 0.67 mM well (N13) has very few cells, but its 2 replicates are normal.
+# - CL1 at 24h: the DMSO wells spread widely (robust SD 21%), over the same range as TGFβ1, CBK175924 and CBK600005 2 mM. So on this plate, a moderate cell loss cannot be told apart from the low-count area.
 
 # ## 5. Do the profile changes come from the cell loss?
 # 
@@ -412,7 +417,7 @@ density.group_by("group").agg(
 density.filter(pl.col("active") | pl.col("cytotoxic")).sort("cell_line", pl.col("time_point").cast(pl.Enum(plate_order)), "pct_of_dmso").select(
     "cell_line", "time_point", pl.col("Metadata_Perturbation").map_elements(pretty, return_dtype=pl.String).alias("treatment"),
     pl.col("pct_of_dmso").round(0), "cytotoxic", pl.col("strength").round(1), "active", pl.col("low_density_likeness").round(2),
-)
+).head()
 
 
 # In[10]:
@@ -446,31 +451,32 @@ save_fig(fig, "03_density-likeness-vs-cell-loss")
 # **Result: the 1h and 4h effects are not density. The 24h cell-loss effects are partly density.**
 # 
 # - **Check of the method (positive control):** across all 126 treatments, treatments with fewer cells have a higher likeness. This is what we expect if the density pattern is real.
-# - **Active treatments that lose cells** (12 with < 80% of DMSO cells) all have a positive likeness (0.26–0.72, median 0.45). They are the 6 cytotoxic calls (CBK600005 and CBK200566 in CL2 at 24h, 0.34–0.53), and CBK600005 and TGFβ1 in CL1 at 24h (0.26–0.72).
+# - **Active treatments that lose cells** (11 with < 80% of DMSO cells) all have a positive likeness (0.15–0.68, median 0.39). They are the CL2 cytotoxic calls at 24h (CBK200566 and CBK600005, 0.34–0.46), and CBK600005 and TGFβ1 in CL1 at 24h (0.15–0.68).
 # - Part of their profile change is the cell loss. So do not read these profiles as morphology alone.
-# - **CBK600005 at 1h and 4h** is active in both cell lines without cell loss (89–106% of DMSO), and with a negative likeness (−0.46 to 0.02). This is the clearest effect in the screen that does not come from density.
-# - **TGFβ1 in CL2** at 24h (and 2.5 ng/ml at 4h) has a positive likeness (0.38–0.57) without cell loss. TGFβ1 can make cells spread and scatter. This may change the neighbor and texture features in the same way as lower density. This is a possible explanation, not tested here.
-# - Three treatments in CL1 at 24h lose cells without being active: CBK175924 0.67 and 2 mM, and CBK200566 0.2 mM (49–79% of DMSO). They look most like low density (0.56–0.75).
-# - For treatments with almost no profile change, the likeness is mostly noise (not active: −0.75 to 0.80).
+# - **CBK600005 at 1h and 4h** is active in both cell lines without cell loss (85–104% of DMSO), and with a likeness near or below zero (−0.43 to 0.02). This is the clearest effect in the screen that does not come from density.
+# - **TGFβ1 in CL2** at 24h (and 2.5 ng/ml at 4h) has a positive likeness (0.30–0.44) without cell loss (93–113% of DMSO). TGFβ1 can make cells spread and scatter. This may change the neighbor and texture features in the same way as lower density. This is a possible explanation, not tested here.
+# - Four treatments in CL1 at 24h lose cells without being active: CBK175924 0.67 and 2 mM, and CBK200566 0.2 and 0.67 mM (51–78% of DMSO). Their likeness is 0.22–0.74.
+# - For treatments with almost no profile change, the likeness is mostly noise (not active: −0.73 to 0.77).
 
 # ## Summary
 # 
 # **What we did:**
 # 
 # 1. We counted all cells per well, and scaled each well to the DMSO median of its plate and cell line.
-# 2. We called a treatment cytotoxic when the median of its 3 wells is at least 3 robust SDs below DMSO. Random sets of 3 DMSO wells check the false-positive rate (at most 0.22% per test).
+# 2. We called a treatment cytotoxic when the median of its 3 wells is at least 3 robust SDs below DMSO. Random sets of 3 DMSO wells check the false-positive rate (at most 0.11% per test).
 # 3. We compared the profile change of each treatment with the pattern of DMSO wells that have fewer cells.
 # 
 # **Findings:**
 # 
-# - **Cytotoxic:** CBK600005 and CBK200566 in CL2 at 24h, at all 3 doses (50–71% of DMSO cells). There is no clear dose response: the 0.67 and 2 mM doses give the same loss.
+# - **Cytotoxic:** CBK200566 in CL2 at 24h at all 3 doses (54–70% of DMSO cells), CBK600005 in CL2 at 24h at 0.67 and 2 mM (63–71%), and CBK600005 in CL1 at 24h at 0.2 and 0.67 mM (24–35%). There is no clear dose response.
 # - No treatment is cytotoxic at 1h or 4h.
-# - CL1 at 24h: CBK600005, TGFβ1 (5 and 10 ng/ml) and CBK175924 0.67 mM roughly halve the cell count. The rule does not call them, because the DMSO wells of this plate vary too much (threshold 33% of DMSO).
-# - The profile changes of the treatments that lose cells look partly like DMSO wells with fewer cells (likeness 0.26–0.72). CBK600005 at 1h and 4h changes the cells without cell loss and without a density-like pattern.
+# - CL1 at 24h: CBK600005 2 mM, TGFβ1 (5 and 10 ng/ml) and CBK175924 0.67 mM roughly halve the cell count. The rule does not call them, because the DMSO wells of this plate vary too much (threshold 38% of DMSO).
+# - The profile changes of the active treatments that lose cells look partly like DMSO wells with fewer cells (likeness 0.15–0.68). CBK600005 at 1h and 4h changes the cells without cell loss and without a density-like pattern.
 # 
 # **Caveats:**
 # 
 # - Fewer cells can mean cell death or slower growth. A cell count cannot separate the two.
+# - The counts include the debris objects that profile QC removes. A treatment that changes the number of these objects also changes the count.
 # - Compound doses are stock concentrations. The final concentrations are unknown.
 # - The likeness compares patterns, not sizes, and is a correlation, not a correction. It shows that part of a profile change may be density, but not how much.
 # 

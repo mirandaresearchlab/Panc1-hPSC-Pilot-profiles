@@ -25,7 +25,7 @@
 # - Each set gets its own normalization and feature selection, so bad cells never shape the QCed profiles.
 # - The all-cells profiles keep the QC columns, so a later analysis can still filter the cells.
 # 
-# **Summary of the result:** 4 profiles, each with the 3 plates and 1,140 wells. The all-cells set has 2,647,721 cells with 1,394 features. The QCed set has 2,185,564 cells with 1,399 features. 4 QCed wells on the 24h CL1 plate fail well QC, because they have fewer than 100 cells.
+# **Summary of the result:** 4 profiles, each with the 3 plates and 1,140 wells. The nuclei come from Cellpose. The all-cells set has 3,887,050 objects with 1,479 features; it includes the debris that QC removes. The QCed set has 2,843,305 cells with 1,414 features. 2 QCed wells on the 24h CL1 plate (N08, N10) fail well QC, because they have fewer than 100 cells.
 # 
 # | Term | Meaning |
 # |---|---|
@@ -36,7 +36,7 @@
 # 
 # ## Setup
 # 
-# Run with `_run.sbatch`. The job holds the data of 2.6 million cells in memory, so it asks for 400 GB.
+# Run with `_run.sbatch`. The job holds the data of 3.9 million cells in memory, so it asks for 400 GB.
 
 # In[1]:
 
@@ -146,7 +146,7 @@ print(f"{cells.height:,} cells, {len(metadata_columns)} metadata columns, {len(c
 qc_counts
 
 
-# **Result:** the data hold 2,647,721 cells in total. 2,185,564 of them pass both QC checks (73.1–88.9% per plate and cell line).
+# **Result:** the data hold 3,887,050 objects in total. 2,843,305 of them pass both QC checks (66.6–77.8% per plate and cell line).
 
 # ## 2. Annotation
 # 
@@ -238,7 +238,7 @@ in_order(pl.concat(rows).select("profiles", pl.exclude("profiles")))
 # 
 # - Every cell has a perturbation, and the plate map agrees with the QC treatment in every well.
 # - Each plate and cell line has 22 perturbations: DMSO, 5 compounds at 3 doses, and 2 ligands at 3 doses.
-# - The DMSO controls hold 232,164–450,511 cells per plate and cell line in the all-cells set, and 181,683–397,451 cells in the QCed set.
+# - The DMSO controls hold 298,645–599,493 objects per plate and cell line in the all-cells set, and 226,624–476,807 cells in the QCed set.
 
 # ## 3. Normalization (MAD)
 # 
@@ -283,7 +283,7 @@ in_order(pl.DataFrame(rows))
 # **Result: PASS.**
 # 
 # - In every plate and cell line, the DMSO cells end at a median of 0 and a spread of 1.
-# - 146 features (all cells) and 150 features (QCed) have no spread in the DMSO cells of at least one plate and cell line. Normalization cannot scale them, so feature selection drops them.
+# - 141 features (all cells) and 142 features (QCed) have no spread in the DMSO cells of at least one plate and cell line. Normalization cannot scale them, so feature selection drops them.
 
 # ## 4. Feature selection
 # 
@@ -342,10 +342,10 @@ pl.concat(kept_by_group).pivot(on="profiles", index="group", values="len").sort(
 
 # **Result: PASS.**
 # 
-# - Of 3,052 features, 1,394 are kept for all cells and 1,399 for the QCed cells (1,326 in both).
-# - Most dropped features repeat another feature (correlation: 1,421).
-# - The extreme-value filter alone would drop 319 and 295 features. Another filter also drops many of these.
-# - The kept features cover the 3 compartments and all 5 channels (204–243 features per channel).
+# - Of 3,052 features, 1,479 are kept for all cells and 1,414 for the QCed cells (1,302 in both).
+# - Most dropped features repeat another feature (correlation: 1,261 for all cells, 1,389 for the QCed cells).
+# - After the other filters, the extreme-value filter drops 362 (all cells) and 305 (QCed) features.
+# - The kept features cover the 3 compartments and all 5 channels (212–276 features per channel).
 
 # ## 5. Well QC
 # 
@@ -392,7 +392,7 @@ pl.concat(rows)
 # **Result: PASS.**
 # 
 # - No well fails in the all-cells set.
-# - In the QCed set, 4 of 1,140 wells fail, all on the 24h plate in CL1, and all because they have fewer than 100 cells: L04 (89), N03 (76), N08 (62) and N10 (39).
+# - In the QCed set, 2 of 1,140 wells fail, both on the 24h plate in CL1 with fewer than 100 cells: N08 (96 cells) and N10 (77 cells).
 # - These wells lie in the low-count area of that plate. They keep their profile, flagged `fail`.
 
 # ## 6. Aggregation
@@ -421,7 +421,7 @@ in_order(pl.concat(rows).select("profiles", pl.exclude("profiles")))
 # **Result: PASS.**
 # 
 # - Each set has 1,140 well profiles, 190 per plate and cell line.
-# - A QCed well holds a median of 1,490–3,186 cells, depending on the plate and cell line. The fewest is 39 (24h, CL1), a well that fails well QC.
+# - A QCed well holds a median of 1,807–3,809 cells, depending on the plate and cell line. The fewest is 77 (24h, CL1), a well that fails well QC.
 
 # ## 7. Save the profiles
 # 
@@ -467,14 +467,14 @@ pl.DataFrame(rows)
 # **Result: PASS.**
 # 
 # - Every file holds the 3 plates.
-# - The single-cell files hold 2,647,721 and 2,185,564 cells, and the well files hold 1,140 wells each.
-# - In the single-cell files, 520 (all cells) and 512 (QCed) features are missing in some cells. The well files have no missing values.
+# - The single-cell files hold 3,887,050 and 2,843,305 cells, and the well files hold 1,140 wells each.
+# - In the single-cell files, 530 (all cells) and 511 (QCed) features are missing in some cells. The well files have no missing values.
 
 # ## Summary
 # 
 # - **Annotation:** every cell has its treatment and dose. Each plate and cell line has 22 perturbations: DMSO, 5 compounds and 2 ligands, each at 3 doses.
 # - **Normalization:** every feature is expressed against the DMSO cells of the same plate and cell line (0 = like DMSO).
-# - **Feature selection:** 3,052 features → 1,394 (all cells) and 1,399 (QCed). It drops repeated features, features that cannot be scaled, and features with extreme values. The 4 ID columns of neighboring cells are not features.
-# - **Well QC:** 4 QCed wells on the 24h CL1 plate have fewer than 100 cells, flagged `fail` in `Metadata_well_qc`.
+# - **Feature selection:** 3,052 features → 1,479 (all cells) and 1,414 (QCed). It drops repeated features, features that cannot be scaled, and features with extreme values. The 4 ID columns of neighboring cells are not features.
+# - **Well QC:** 2 QCed wells on the 24h CL1 plate (N08, N10) have fewer than 100 cells, flagged `fail` in `Metadata_well_qc`.
 # - **Aggregation:** one profile per well, the median of its cells: 1,140 wells per set.
-# - **Use** the `qced_` profiles for analysis, and keep the wells where `Metadata_well_qc` is `pass`.
+# - **Use** the `qced_` profiles for analysis, and keep the wells where `Metadata_well_qc` is `pass`. The all-cells profiles include the debris objects that QC removes.

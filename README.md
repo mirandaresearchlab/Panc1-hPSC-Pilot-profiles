@@ -10,3 +10,5 @@ The analysis followed four stages:
 4. **[Exploratory analysis](notebooks/3.EDA/):** examined the experimental layout and imaging settings, visualized profile variation, investigated batch and plate-position effects, assessed replicate agreement and treatment responses across dose and time, and identified treatments associated with reduced cell counts and possible cytotoxicity.
 
 The outputs include processed profiles, quality-control reports, figures and summary tables, saved in each stage's `results/` directory. Each stage has its own README with inputs, outputs and instructions for running the notebooks.
+
+**Segmentation:** [`_report/`](_report/) compares the nucleus segmentation of this analysis with an earlier CellProfiler segmentation (v2), over the whole analysis.

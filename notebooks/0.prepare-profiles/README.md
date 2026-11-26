@@ -4,12 +4,13 @@ This module holds the single-cell profiles that the later modules read. It has n
 
 ## Results
 
-All results are in `results/`. The quality-control module (`1.quality-control`) reads them.
+All results are in `results/`. The quality-control module (`1.quality-control`) reads `single-cell-profiles/`.
 
 | Path | Content |
 |---|---|
-| `single-cell-profiles/<plate>.parquet` | One row per cell, one column per CellProfiler feature, for each of the three plates (1h, 4h and 24h). |
-| `single-cell-profiles/<plate>_missing-values.csv` | The number of missing values in each column of the plate's parquet file. |
+| `single-cell-profiles/<plate>.parquet` | One row per cell, one column per CellProfiler feature, for each of the three plates (1h, 4h and 24h). Each file is a link to the per-plate table that the workflow wrote: `../../data/sc-profiles/PALS-screen-profiles/<plate>/`. |
+| `single-cell-profiles/<plate>_missing-values.csv` | The number of missing values in each column of the plate's parquet file, from the parquet metadata. |
+| `v2-single-cell-profiles/` | The same tables from an earlier segmentation run (v2), kept for the comparison in `_report/`. No notebook reads them. |
 
 No notebook in this repository makes these files. They must be in `results/single-cell-profiles/` before the quality-control notebooks run.
 

@@ -1,26 +1,29 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# # Dataset QC report: are the CellProfiler outlines good enough?
+# # Dataset QC report: are the nucleus and cell outlines good enough?
 # 
-# **Question:** are the CellProfiler outlines good enough to use these single-cell profiles? Or should we run CellProfiler again with other settings?
+# **Question:** are the outlines good enough to use these single-cell profiles? Or should we segment the images again with other settings?
 # 
-# This report checks the whole dataset at once: the images, the cell outlines and the features. Each check gets a grade, and the scorecard in section 8 collects the grades. Notebook 02 (`02.qc.ipynb`) then checks each image and each cell, and marks the ones to remove.
+# A deep-learning model finds the nuclei. CellProfiler grows each cell outline from its nucleus and measures the features.
 # 
-# **Answer: the outlines are good enough, so we keep these profiles. One problem remains: in CL1, many touching nuclei are merged into one object. Notebook 02 flags these cells.**
+# This report checks the whole dataset at once: the images, the outlines and the features. Each check gets a grade, and the scorecard in section 8 collects the grades. Notebook 02 (`02.qc.ipynb`) then checks each image and each cell, and marks the ones to remove.
+# 
+# **Answer: not as they are. The segmentation separates touching nuclei well, but it also makes many small objects with too little DNA. Two segmentation checks fail in all 6 groups, so our rule asks for a new segmentation run. We keep these profiles for now, and recommend a size filter for the next run.**
 # 
 # - **Lighting is even** across each image. Notebook 02 flags blurred and over-exposed images one by one.
-# - **Nuclei are not cut into pieces.** Only 0.2–0.4% (CL1) and 2.0–3.1% (CL2) of nuclei hold too little DNA. Both cell lines show the expected G1 and G2 DNA peaks.
-# - **CL1 has merged nuclei.** 14–28% of CL1 objects hold more DNA than one nucleus can. The scorecard does not test for this. Section 6.3 shows it, and notebook 02 flags these cells.
-# - **Cell outlines are mostly good.** They hold 80–91% of the cell-body stain. CL2 outlines are slightly ragged at 1h and 4h.
-# - **Features are usable.** All 3,041 features have at most 0.1% missing values, and none is constant.
+# - **Many objects hold too little DNA.** 16–25% of objects hold less than 70% of one G1 nucleus. Most of them are small separate objects (under 30 pixels): DNA spots, blebs and pieces of nuclei. The debris rule of notebook 02 removes most of them.
+# - **Merged nuclei are rare.** 3.9–5.4% of CL1 objects and 2.0–2.5% of CL2 objects hold more DNA than one nucleus can.
+# - **Almost no nucleus is lost.** At most 0.1% of the DNA signal has no nucleus object.
+# - **Cell outlines are mostly good.** They hold 79–92% of the cell-body stain. CL2 outlines are slightly ragged at 1h.
+# - **Features are usable.** All 3,041 features have at most 0.2% missing values, and none is constant.
 # 
 # The `3.EDA` notebooks test the QCed profiles further: the cell numbers across the plate (notebook 02), the batch effects (notebook 01), and the replicate agreement and activity (notebook 03).
 # 
 # | Term | Meaning |
 # |---|---|
 # | Segmentation | Drawing the outline of each nucleus and cell. |
-# | Object | One nucleus, with its cell, as CellProfiler found it. Ideally, one object is one cell. |
+# | Object | One nucleus, with its cell, as the segmentation found it. Ideally, one object is one cell. |
 # | Site | One image in a well (9 per well). |
 # | Feature | One measurement of a cell, such as nucleus area. |
 # | Profile | All features of a cell, or their median over a well. |
@@ -52,6 +55,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 from scipy import ndimage as ndi
 from scipy.spatial import ConvexHull
+from skimage.filters import threshold_li
 
 
 # In[2]:
@@ -61,7 +65,7 @@ seed = 0
 
 profiles_dir = pathlib.Path("../0.prepare-profiles/results/single-cell-profiles").resolve(strict=True)
 metadata_dir = pathlib.Path("../../data/metadata").resolve(strict=True)
-cellprofiler_dir = pathlib.Path("../../data/sc-profiles/PALS-screen-profiles-v2").resolve(strict=True)
+cellprofiler_dir = pathlib.Path("../../data/sc-profiles/PALS-screen-profiles").resolve(strict=True)
 images_dir = pathlib.Path("../../../../project-data/PALS-screen-data").resolve(strict=True)
 
 # results of this module; slow steps are saved in cache_dir, delete it to rebuild them
@@ -74,7 +78,7 @@ cells_per_well = 100
 # images per plate and cell line for the segmentation tests on the images
 images_per_group = 12
 
-# CellProfiler settings under test (2_analysis.cppipe, IdentifyPrimaryObjects)
+# expected nucleus diameter (px); the nucleus segmentation has no size filter, so the checks below use this range
 nucleus_diameter_range = (30, 120)
 
 channels = ["DNA", "RNA", "AGP", "ER", "Mito"]
@@ -138,9 +142,9 @@ def score(name, value, group="All"):
     scorecard.append({"check": name, "group": group, "value": round(float(value), 2), "grade": grade(name, value)})
 
 
-# ## When would we run CellProfiler again?
+# ## When would we segment the images again?
 # 
-# We run CellProfiler again only if two things are true:
+# We segment the images again only if two things are true:
 # 
 # 1. A segmentation check (6.2–6.5) fails in at least half of the 6 plate and cell line groups.
 # 2. The image check in 6.4 confirms the cause.
@@ -243,7 +247,7 @@ pl.DataFrame(settings)
 # 
 # We load three inputs:
 # 
-# 1. about 30 key columns for all 2.6 million cells.
+# 1. about 30 key columns for all 3.9 million cells.
 # 2. the image-level columns of every site.
 # 3. 100 random cells per well, with all features.
 
@@ -353,8 +357,8 @@ completeness
 
 # **Result: PASS.**
 # 
-# - CellProfiler processed all 3,420 sites per plate, with no errors. In total, the data hold 2,647,721 cells.
-# - Three sites on the 24h plate (wells M04, N09, N12) have no cells left. They lie in the CL1 area with few cells (see the cell count maps in `3.EDA/02.explore-metadata.ipynb`).
+# - CellProfiler processed all 3,420 sites per plate, with no errors. In total, the data hold 3,887,050 objects.
+# - 9 sites have no objects: 3 at 1h, 2 at 4h and 4 at 24h (the wells listed above). They are sparse images, where the segmentation finds no nucleus. The 24h sites M04 and N09 lie in the CL1 area with few cells (see the cell count maps in `3.EDA/02.explore-metadata.ipynb`).
 
 # ## 4. Are the images sharp and not over-exposed?
 # 
@@ -470,11 +474,11 @@ for i, line in enumerate(["CL1", "CL2"]):
 plt.show()
 
 
-# **Result:** nuclei have one smooth outline each, and cell outlines reach the dim edge of the cell. In the dense CL1 clumps at 24h, we cannot see by eye whether each nucleus has its own outline (see 6.3).
+# **Result:** in the dense CL1 clumps, most nuclei have their own outline. Some outlines are very small: they sit on small DNA spots, or cut a bleb off a nucleus (sections 6.2–6.4 count them). Cell outlines reach the dim edge of the cell.
 
-# ### 6.2 Do nuclei fit the allowed size range?
+# ### 6.2 Do nuclei fit the expected size range?
 # 
-# CellProfiler removes objects outside 30–120 pixels in diameter.
+# The segmentation has no size filter. We use 30–120 pixels as the expected diameter of a nucleus in these images.
 # 
 # **Pass if:** the size curve falls to zero before both limits, with under 0.5% of nuclei near the upper limit.
 
@@ -509,11 +513,12 @@ for row in near_limit.iter_rows(named=True):
 near_limit
 
 
-# **Result: PASS.**
+# **Result: PASS for the upper limit, but many objects are below the lower limit.**
 # 
-# - At most 0.5% of nuclei are near the upper limit.
-# - The median diameter is 50–54 pixels in CL1 and 61–67 pixels in CL2.
-# - The CL1 24h curve has an extra shoulder at about 55–70 pixels. Merged nuclei would give such a shoulder.
+# - At most 0.34% of nuclei are near the upper limit.
+# - The median diameter is 38–41 pixels in CL1 and 56–61 pixels in CL2.
+# - The size curve does not fall to zero before the lower limit. 18–23% of CL1 objects and 11–12% of CL2 objects are under 30 pixels. CL2 has a separate group of tiny objects near 8 pixels: small DNA spots.
+# - The scorecard grades only the upper limit, so it shows PASS.
 
 # ### 6.3 Does each nucleus hold the right amount of DNA?
 # 
@@ -557,12 +562,12 @@ for row in low_dna.iter_rows(named=True):
 low_dna
 
 
-# **Result: PASS for cut nuclei, but CL1 has merged nuclei.**
+# **Result: FAIL. Many objects hold too little DNA, but few objects are merged nuclei.**
 # 
-# - Few nuclei hold too little DNA: 0.2–0.4% in CL1 and 2.0–3.1% in CL2. Both lines show clear G1 and G2 peaks.
-# - **CL1 has extra peaks at 3 and 4 DNA sets.** No single nucleus holds 3 sets, but a G1 and a G2 nucleus in one outline do.
-# - Notebook 02 counts these objects: 13.7–27.5% of CL1 objects and 4.5–6.4% of CL2 objects hold more than 2.8 times the first peak.
-# - This check has no limit for high DNA, so the scorecard does not show this problem.
+# - 20–25% of CL1 objects and 16–23% of CL2 objects hold less than 70% of the first peak. Both lines still show the G1 and G2 peaks.
+# - The G2 peak is low compared with the G1 peak. The segmentation may cut some G2 nuclei in two.
+# - Few objects sit at 3 or 4 DNA sets (merged nuclei). 3.9–5.4% of CL1 objects and 2.0–2.5% of CL2 objects hold more than 2.8 times the first peak.
+# - Section 6.4 tests whether the low-DNA objects are pieces of cut nuclei.
 
 # ### 6.4 Are nuclei cut or lost?
 # 
@@ -578,7 +583,7 @@ low_dna
 # In[14]:
 
 
-def measure_site(time, site, threshold, illumination):
+def measure_site(time, site, illumination):
     """Measure cut and lost nuclei and the signal captured by cell outlines in one site."""
     labels = read_mask(time, site, "NucleiPaired")
     cell_labels = read_mask(time, site, "CellsPaired")
@@ -604,7 +609,8 @@ def measure_site(time, site, threshold, illumination):
     object_dna = ndi.sum_labels(dna, labels, object_ids)
     object_group = ndi.maximum(groups, labels, object_ids).astype(int)
 
-    # DNA signal that no object covers, found with the threshold CellProfiler used for this site
+    # DNA signal that no object covers, above the minimum cross-entropy (Li) threshold of the image x 1.2
+    threshold = threshold_li(dna) * 1.2
     foreground = ndi.gaussian_filter(dna, 1.3488) > threshold
     unclaimed, n_unclaimed = ndi.label(foreground)
     has_object = np.zeros(n_unclaimed + 1, bool)
@@ -649,11 +655,11 @@ if not (group_path.exists() and object_path.exists() and summary_path.exists()):
     chosen = (
         images.filter(pl.col("well_type") == "control")
         .filter(pl.int_range(pl.len()).shuffle(seed=seed).over("plate", "cell_line") < images_per_group)
-        .select("plate", "Metadata_Acquisition", "Image_Threshold_FinalThreshold_NucleiPaired")
+        .select("plate", "Metadata_Acquisition")
     )
     jobs = []
-    for time, site, threshold in chosen.iter_rows():
-        jobs.append((time, site, threshold, np.load(plate_paths(time)[1] / "IllumDNA.npy")))
+    for time, site in chosen.iter_rows():
+        jobs.append((time, site, np.load(plate_paths(time)[1] / "IllumDNA.npy")))
     with ThreadPoolExecutor(n_threads) as pool:
         results = list(pool.map(measure_group, jobs))
     pl.DataFrame([r[0] for r in results]).write_parquet(summary_path)
@@ -751,12 +757,12 @@ pl.DataFrame(repair_rows)
 )
 
 
-# **Result: WARN, but most "cut nuclei" are probably two touching nuclei.**
+# **Result: FAIL. The segmentation cuts some nuclei, but most low-DNA objects are separate small objects.**
 # 
-# - 1.9–4.3% of objects form a smooth shape with a neighbor.
-# - Joining them does not change the share of low-DNA objects (CL1: 1.3% → 1.3%, CL2: 4.5% → 4.1%).
-# - The joined shapes are larger than one nucleus (median 73–95 pixels). So most of them are real nuclei that touch closely, not pieces.
-# - 0.3–2.4% of the DNA signal has no nucleus.
+# - 19–21% of CL1 objects and 10–12% of CL2 objects form a smooth shape with a neighbor.
+# - Joining these pieces lowers the share of low-DNA objects only a little (CL1: 24.0% → 17.0%, CL2: 22.7% → 19.0%). So most low-DNA objects do not touch another object.
+# - After joining, 16% of CL1 objects and 11% of CL2 objects are still under 30 pixels.
+# - At most 0.1% of the DNA signal has no nucleus. So the segmentation finds almost every nucleus.
 
 # ### 6.5 Do cell outlines follow the cell edge?
 # 
@@ -830,11 +836,11 @@ compartment_ratio
 
 # **Result: mostly PASS, WARN for CL2.**
 # 
-# - Solidity is 0.88–0.89 in CL1 and 0.83–0.88 in CL2 (below 0.85 at 1h and 4h).
-# - 80–91% of the AGP stain lies inside cells. CL2 at 1h is lowest.
-# - Under 1% of cells have almost no cytoplasm. DNA is 9.7–11.7 times brighter in the nucleus than in the cytoplasm.
-# - 151 objects are giant (over 100,000 pixels). They are rare, but clearly wrong.
-# - The filter for cells on the image border removes 11–17% of cells, most in CL2, which has the largest cells.
+# - Solidity is 0.89–0.92 in CL1 and 0.84–0.89 in CL2 (below 0.85 at 1h).
+# - 79–92% of the AGP stain lies inside cells. CL2 at 1h is lowest.
+# - Under 1% of cells have almost no cytoplasm. DNA is 6.7–10.7 times brighter in the nucleus than in the cytoplasm.
+# - 101 objects are giant (over 100,000 pixels). They are rare, but clearly wrong.
+# - The filter for cells on the image border removes 9–16% of cells, most in CL2, which has the largest cells.
 
 # ## 7. Are the features usable?
 # 
@@ -861,7 +867,7 @@ print(f"Constant features: {len(constant)}", constant[:6])
 feature_nulls.sort("n_null", descending=True).head(5)
 
 
-# **Result: PASS.** All 3,041 features have at most 0.1% missing values, and none is constant. The preprocessing module (`2.preprocessing`) selects the features for the later notebooks.
+# **Result: PASS.** All 3,041 features have at most 0.2% missing values, and none is constant. The preprocessing module (`2.preprocessing`) selects the features for the later notebooks.
 
 # ## 8. Scorecard
 # 
@@ -897,13 +903,9 @@ results_table.write_csv(results_dir / "quality-scorecard.csv")
 worst
 
 
-# **Result: no check fails, so we keep these CellProfiler profiles.**
+# **Result: two checks fail in all 6 groups, so our rule asks for a new segmentation run.**
 # 
-# - 5 checks pass in every group: missing sites, even lighting, nucleus size, nuclei with too little DNA, and cells without cytoplasm.
-# - 4 checks give WARN in some groups:
-#   - pieces of a cut nucleus (WARN in 5 of 6 groups, worst 4.3%). Section 6.4 shows that most of these are touching nuclei, not pieces.
-#   - DNA signal without a nucleus (1 group, 2.4%).
-#   - AGP signal inside cell outlines (4 groups, worst 79.9% in CL2 at 1h).
-#   - median cell solidity (2 groups, worst 0.83 in CL2 at 1h).
-# - The rerun rule needs a FAIL in at least half of the groups. No check fails, so the rule does not ask for a new CellProfiler run.
-# - The merged CL1 nuclei (section 6.3) are not in the scorecard. Notebook 02 flags these cells.
+# - 5 checks pass in every group: missing sites, even lighting, nuclei near the upper size limit, DNA signal without a nucleus, and cells without cytoplasm.
+# - 2 checks fail in every group: nuclei with too little DNA (worst 24.8%) and pieces of a cut nucleus (worst 21.1%). Section 6.4 confirms the cause: the segmentation makes many small objects and cuts some nuclei.
+# - 2 checks give WARN in some groups: AGP signal inside cell outlines (4 groups, worst 79.1% in CL2 at 1h) and median cell solidity (1 group, 0.84 in CL2 at 1h).
+# - **The rerun rule asks for a new segmentation run.** We keep these profiles for now, because notebook 02 removes most of the problem objects: a debris rule removes objects that are too small or hold too little DNA, and coSMicQC removes merged nuclei and bad outlines. For a new segmentation run, remove nucleus objects under 20–30 pixels in the segmentation itself.
