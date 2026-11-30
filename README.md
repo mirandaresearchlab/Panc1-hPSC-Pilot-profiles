@@ -12,3 +12,12 @@ The analysis followed four stages:
 The outputs include processed profiles, quality-control reports, figures and summary tables, saved in each stage's `results/` directory. Each stage has its own README with inputs, outputs and instructions for running the notebooks.
 
 **Segmentation:** [`_report/`](_report/) compares the nucleus segmentation of this analysis with an earlier CellProfiler segmentation (v2), over the whole analysis.
+
+## Run the whole analysis
+
+```bash
+./main.sh                          # dataset data/sc-profiles/PALS-screen-cellposev2
+./main.sh PALS-screen-cellpose     # or any other folder in data/sc-profiles/
+```
+
+`main.sh` submits itself as one Slurm job (16 cores, 200 GB). The job points the analysis at the dataset, deletes the caches in `notebooks/*/results/cache/` and runs every notebook of every stage in order with papermill. Each executed notebook is saved in place. The log is `logs/main-<job id>.log`. The job stops at the first notebook that fails, and that notebook shows the failed cell.

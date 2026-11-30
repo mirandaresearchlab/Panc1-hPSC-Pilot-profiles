@@ -5,35 +5,24 @@
 # 
 # **Question:** are the outlines good enough to use these single-cell profiles? Or should we segment the images again with other settings?
 # 
-# A deep-learning model finds the nuclei. CellProfiler grows each cell outline from its nucleus and measures the features.
+# Here we used Cellpose-SAM to identify nuclei, and we use CellProfiler to extract features from segmented objects from CellPose-SAM.
 # 
 # This report checks the whole dataset at once: the images, the outlines and the features. Each check gets a grade, and the scorecard in section 8 collects the grades. Notebook 02 (`02.qc.ipynb`) then checks each image and each cell, and marks the ones to remove.
 # 
-# **Answer: not as they are. The segmentation separates touching nuclei well, but it also makes many small objects with too little DNA. Two segmentation checks fail in all 6 groups, so our rule asks for a new segmentation run. We keep these profiles for now, and recommend a size filter for the next run.**
-# 
 # - **Lighting is even** across each image. Notebook 02 flags blurred and over-exposed images one by one.
-# - **Many objects hold too little DNA.** 16–25% of objects hold less than 70% of one G1 nucleus. Most of them are small separate objects (under 30 pixels): DNA spots, blebs and pieces of nuclei. The debris rule of notebook 02 removes most of them.
-# - **Merged nuclei are rare.** 3.9–5.4% of CL1 objects and 2.0–2.5% of CL2 objects hold more DNA than one nucleus can.
-# - **Almost no nucleus is lost.** At most 0.1% of the DNA signal has no nucleus object.
-# - **Cell outlines are mostly good.** They hold 79–92% of the cell-body stain. CL2 outlines are slightly ragged at 1h.
-# - **Features are usable.** All 3,041 features have at most 0.2% missing values, and none is constant.
+# - **Some nuclei are cut.** 15–17% of CL1 objects and 8–9% of CL2 objects form a smooth shape with a neighbor, so they are most likely pieces of one nucleus.
+# - **Some objects hold too little DNA.** 8.5–19% of objects hold less than 70% of one G1 nucleus. Most of them are small objects: DNA spots, blebs and pieces of nuclei. The debris rule of notebook 02 removes most of them.
+# - **Merged nuclei are rare.** 4.3–6.0% of CL1 objects and 2.3–2.8% of CL2 objects hold more DNA than one nucleus can.
+# - **Almost no nucleus is lost.** At most 0.4% of the DNA signal has no nucleus object.
+# - **Cell outlines are mostly good.** They hold 80–92% of the cell-body stain. CL2 outlines are slightly ragged at 1h.
+# - **Features are usable.** All 3,041 features have at most 0.1% missing values, and none is constant.
 # 
-# The `3.EDA` notebooks test the QCed profiles further: the cell numbers across the plate (notebook 02), the batch effects (notebook 01), and the replicate agreement and activity (notebook 03).
+# ## Setup notes:
+# Takes about 200 GB of memory.
 # 
-# | Term | Meaning |
-# |---|---|
-# | Segmentation | Drawing the outline of each nucleus and cell. |
-# | Object | One nucleus, with its cell, as the segmentation found it. Ideally, one object is one cell. |
-# | Site | One image in a well (9 per well). |
-# | Feature | One measurement of a cell, such as nucleus area. |
-# | Profile | All features of a cell, or their median over a well. |
-# | CL1, CL2 | The two cell lines, in columns 1–12 and 13–24. |
-# | DNA, RNA, AGP, ER, Mito | The 5 stains. AGP marks actin, Golgi and plasma membrane, so it shows the whole cell body. ER is the endoplasmic reticulum. |
-# | PASS, WARN, FAIL | Grades from the limits below. WARN means "look closer". |
+# ## What we found 
+# The segmentation separates touching nuclei well and finds almost every nucleus. But some objects are pieces of a cut nucleus, or small objects with too little DNA. The check for cut nuclei fails in all 6 groups, so our rule asks for a new segmentation run. We keep these profiles, because the debris rule and coSMicQC of notebook 02 remove most of the problem objects.
 # 
-# ## Setup
-# 
-# Run with `_run.sbatch` (about 200 GB of memory the first time). The notebook saves slow steps in `results/cache`. Delete the folder to compute them again.
 
 # In[1]:
 
@@ -58,7 +47,7 @@ from scipy.spatial import ConvexHull
 from skimage.filters import threshold_li
 
 
-# In[2]:
+# In[ ]:
 
 
 seed = 0
@@ -81,13 +70,15 @@ images_per_group = 12
 # expected nucleus diameter (px); the nucleus segmentation has no size filter, so the checks below use this range
 nucleus_diameter_range = (30, 120)
 
-channels = ["DNA", "RNA", "AGP", "ER", "Mito"]
+# setting channels and their wavelengths for the image segmentation
 channel_wavelength = {"DNA": 405, "RNA": 488, "AGP": 561, "Mito": 638, "ER": 730}
+channels = list(channel_wavelength.keys())
 
 # fixed colors: one color per plate and per cell line in every figure
 plate_colors = {"1h": "#2a78d6", "4h": "#eb6834", "24h": "#1baf7a"}
 line_colors = {"CL1": "#6250d6", "CL2": "#eda100"}
 sequential = LinearSegmentedColormap.from_list("blues", ["#cde2fb", "#2a78d6", "#0d366b"])
+
 # figure style for print: figure sizes are the size on paper (7.2 in = full page width), text is 6-9 pt
 sns.set_theme(style="ticks")
 plt.rcParams.update({
@@ -247,7 +238,7 @@ pl.DataFrame(settings)
 # 
 # We load three inputs:
 # 
-# 1. about 30 key columns for all 3.9 million cells.
+# 1. about 30 key columns for all 3.6 million cells.
 # 2. the image-level columns of every site.
 # 3. 100 random cells per well, with all features.
 
@@ -357,8 +348,8 @@ completeness
 
 # **Result: PASS.**
 # 
-# - CellProfiler processed all 3,420 sites per plate, with no errors. In total, the data hold 3,887,050 objects.
-# - 9 sites have no objects: 3 at 1h, 2 at 4h and 4 at 24h (the wells listed above). They are sparse images, where the segmentation finds no nucleus. The 24h sites M04 and N09 lie in the CL1 area with few cells (see the cell count maps in `3.EDA/02.explore-metadata.ipynb`).
+# - CellProfiler processed all 3,420 sites per plate, with no errors. In total, the data hold 3,589,150 objects.
+# - 7 sites have no objects: 2 at 1h, 2 at 4h and 3 at 24h (the wells listed above). They are sparse images, where the segmentation finds no nucleus. The 24h sites M04 and N09 lie in the CL1 area with few cells (see the cell count maps in `3.EDA/02.explore-metadata.ipynb`).
 
 # ## 4. Are the images sharp and not over-exposed?
 # 
@@ -513,11 +504,11 @@ for row in near_limit.iter_rows(named=True):
 near_limit
 
 
-# **Result: PASS for the upper limit, but many objects are below the lower limit.**
+# **Result: PASS for the upper limit, but some objects are below the lower limit.**
 # 
-# - At most 0.34% of nuclei are near the upper limit.
-# - The median diameter is 38–41 pixels in CL1 and 56–61 pixels in CL2.
-# - The size curve does not fall to zero before the lower limit. 18–23% of CL1 objects and 11–12% of CL2 objects are under 30 pixels. CL2 has a separate group of tiny objects near 8 pixels: small DNA spots.
+# - At most 0.38% of nuclei are near the upper limit.
+# - The median diameter is 39–42 pixels in CL1 and 57–63 pixels in CL2.
+# - The size curve does not fall to zero before the lower limit. 11–17% of CL1 objects (most at 24h) and 5% of CL2 objects are under 30 pixels. Very small objects are rare: 0.4–0.5% of CL1 objects and 1.2–1.3% of CL2 objects are under 12 pixels.
 # - The scorecard grades only the upper limit, so it shows PASS.
 
 # ### 6.3 Does each nucleus hold the right amount of DNA?
@@ -562,11 +553,11 @@ for row in low_dna.iter_rows(named=True):
 low_dna
 
 
-# **Result: FAIL. Many objects hold too little DNA, but few objects are merged nuclei.**
+# **Result: WARN. Some objects hold too little DNA, and few objects are merged nuclei.**
 # 
-# - 20–25% of CL1 objects and 16–23% of CL2 objects hold less than 70% of the first peak. Both lines still show the G1 and G2 peaks.
-# - The G2 peak is low compared with the G1 peak. The segmentation may cut some G2 nuclei in two.
-# - Few objects sit at 3 or 4 DNA sets (merged nuclei). 3.9–5.4% of CL1 objects and 2.0–2.5% of CL2 objects hold more than 2.8 times the first peak.
+# - 12.5–19.3% of CL1 objects and 8.5–12.7% of CL2 objects hold less than 70% of the first peak. Only CL2 at 24h stays under the 10% limit. Both lines show clear G1 and G2 peaks.
+# - The G2 peak is about half as high as the G1 peak in CL1, and about a third as high in CL2.
+# - Few objects sit at 3 or 4 DNA sets (merged nuclei). 4.3–6.0% of CL1 objects and 2.3–2.8% of CL2 objects hold more than 2.8 times the first peak.
 # - Section 6.4 tests whether the low-DNA objects are pieces of cut nuclei.
 
 # ### 6.4 Are nuclei cut or lost?
@@ -759,10 +750,10 @@ pl.DataFrame(repair_rows)
 
 # **Result: FAIL. The segmentation cuts some nuclei, but most low-DNA objects are separate small objects.**
 # 
-# - 19–21% of CL1 objects and 10–12% of CL2 objects form a smooth shape with a neighbor.
-# - Joining these pieces lowers the share of low-DNA objects only a little (CL1: 24.0% → 17.0%, CL2: 22.7% → 19.0%). So most low-DNA objects do not touch another object.
-# - After joining, 16% of CL1 objects and 11% of CL2 objects are still under 30 pixels.
-# - At most 0.1% of the DNA signal has no nucleus. So the segmentation finds almost every nucleus.
+# - 15–17% of CL1 objects and 8–9% of CL2 objects form a smooth shape with a neighbor.
+# - Joining these pieces lowers the share of low-DNA objects only a little (CL1: 17.7% → 13.5%, CL2: 14.4% → 12.2%). So most low-DNA objects do not touch another object.
+# - After joining, 13% of CL1 objects and 6% of CL2 objects are still under 30 pixels.
+# - At most 0.4% of the DNA signal has no nucleus (CL2 at 1h), and at most 0.1% in the other groups. So the segmentation finds almost every nucleus.
 
 # ### 6.5 Do cell outlines follow the cell edge?
 # 
@@ -837,10 +828,10 @@ compartment_ratio
 # **Result: mostly PASS, WARN for CL2.**
 # 
 # - Solidity is 0.89–0.92 in CL1 and 0.84–0.89 in CL2 (below 0.85 at 1h).
-# - 79–92% of the AGP stain lies inside cells. CL2 at 1h is lowest.
-# - Under 1% of cells have almost no cytoplasm. DNA is 6.7–10.7 times brighter in the nucleus than in the cytoplasm.
-# - 101 objects are giant (over 100,000 pixels). They are rare, but clearly wrong.
-# - The filter for cells on the image border removes 9–16% of cells, most in CL2, which has the largest cells.
+# - 80–92% of the AGP stain lies inside cells. CL2 at 1h is lowest.
+# - Under 1% of cells have almost no cytoplasm. DNA is 6.8–11.0 times brighter in the nucleus than in the cytoplasm.
+# - 110 objects are giant (over 100,000 pixels). They are rare, but clearly wrong.
+# - The filter for cells on the image border removes 9–17% of cells, most in CL2, which has the largest cells.
 
 # ## 7. Are the features usable?
 # 
@@ -867,7 +858,7 @@ print(f"Constant features: {len(constant)}", constant[:6])
 feature_nulls.sort("n_null", descending=True).head(5)
 
 
-# **Result: PASS.** All 3,041 features have at most 0.2% missing values, and none is constant. The preprocessing module (`2.preprocessing`) selects the features for the later notebooks.
+# **Result: PASS.** All 3,041 features have at most 0.1% missing values, and none is constant. The preprocessing module (`2.preprocessing`) selects the features for the later notebooks.
 
 # ## 8. Scorecard
 # 
@@ -903,9 +894,9 @@ results_table.write_csv(results_dir / "quality-scorecard.csv")
 worst
 
 
-# **Result: two checks fail in all 6 groups, so our rule asks for a new segmentation run.**
+# **Result: one check fails in all 6 groups, so our rule asks for a new segmentation run.**
 # 
 # - 5 checks pass in every group: missing sites, even lighting, nuclei near the upper size limit, DNA signal without a nucleus, and cells without cytoplasm.
-# - 2 checks fail in every group: nuclei with too little DNA (worst 24.8%) and pieces of a cut nucleus (worst 21.1%). Section 6.4 confirms the cause: the segmentation makes many small objects and cuts some nuclei.
-# - 2 checks give WARN in some groups: AGP signal inside cell outlines (4 groups, worst 79.1% in CL2 at 1h) and median cell solidity (1 group, 0.84 in CL2 at 1h).
-# - **The rerun rule asks for a new segmentation run.** We keep these profiles for now, because notebook 02 removes most of the problem objects: a debris rule removes objects that are too small or hold too little DNA, and coSMicQC removes merged nuclei and bad outlines. For a new segmentation run, remove nucleus objects under 20–30 pixels in the segmentation itself.
+# - 1 check fails in every group: pieces of a cut nucleus (worst 16.6%, CL1 at 4h). Section 6.4 shows the cause: the segmentation cuts some nuclei, and also makes small separate objects.
+# - 3 checks give WARN in some groups: nuclei with too little DNA (5 groups, worst 19.3% in CL1 at 24h), AGP signal inside cell outlines (4 groups, worst 79.7% in CL2 at 1h) and median cell solidity (1 group, 0.84 in CL2 at 1h).
+# - **The rerun rule asks for a new segmentation run.** We keep these profiles, because notebook 02 removes most of the problem objects: a debris rule removes objects that are too small or hold too little DNA, and coSMicQC removes merged nuclei and bad outlines. The segmentation (Cellpose-SAM, expected nucleus diameter 60 pixels) has no minimum object size, so the debris rule removes the small objects after measurement.

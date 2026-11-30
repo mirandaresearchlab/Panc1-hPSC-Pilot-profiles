@@ -235,10 +235,10 @@ meta = meta.with_columns(pl.Series("distance", np.linalg.norm(profiles, axis=1))
 
 # **Result: PASS.**
 # 
-# - The data hold 1,140 wells × 1,414 features.
-# - 2 wells fail well QC, both on the 24h plate in CL1 with fewer than 100 cells: the DMSO well N10 (77 cells) and CBK175924 2 mM N08 (96 cells). We leave them out, so 1,138 wells remain. CBK175924 2 mM in CL1 at 24h keeps 2 wells.
-# - Only 80 input values (0.005%, in 15 features, largest 44) were beyond ±20, and we clipped them.
-# - After the rescaling, 0.11% of the values were beyond ±20, and we clipped them.
+# - The data hold 1,140 wells × 1,418 features.
+# - 2 wells fail well QC, both on the 24h plate in CL1 with fewer than 100 cells: the DMSO well N10 (87 cells) and CBK175924 2 mM N08 (97 cells). We leave them out, so 1,138 wells remain. CBK175924 2 mM in CL1 at 24h keeps 2 wells.
+# - Only 65 input values (0.004%, in 13 features, largest 44) were beyond ±20, and we clipped them.
+# - After the rescaling, 0.10% of the values were beyond ±20, and we clipped them.
 
 # ## 2. Do the replicate wells agree, and which treatments differ from DMSO?
 # 
@@ -433,8 +433,8 @@ scores.filter(pl.col("replicating")).sort(
 # **Result of 2a:**
 # 
 # - Percent replicating rises with time (see 2c for the numbers).
-# - **Doses:** CBK600005 replicates at all 3 doses on every plate. CBK041498 and CBK175924 replicate mainly at 2 mM. CBK200566 and TGFβ1 also replicate at lower doses in CL2. CBK600008 replicates at 0.67 mM (CL2, 1h and 4h) and 2 mM (CL2, 24h), but it is never active (2b). IL6 never replicates. The table above shows the first replicating sets and their 3 wells. `treatment_scores.csv` lists the wells of every set (column `wells`).
-# - TGFβ1 10 ng/ml has the highest score in CL1 at 1h (r = 0.96). But its 3 wells (C02, E01, E06) lie in odd rows of columns 1–6, the shifted area of section 3a. So this score most likely comes from the plate effect, not from TGFβ1.
+# - **Doses:** CBK600005 replicates at all 3 doses on every plate. CBK041498 and CBK175924 replicate mainly at 2 mM. CBK200566 and TGFβ1 also replicate at lower doses in CL2. CBK600008 replicates at 0.67 mM (CL2, all 3 plates) and 2 mM (CL2, 24h), but it is never active (2b). IL6 replicates only at 10 ng/ml in CL1 at 4h. The table above shows the first replicating sets and their 3 wells. `treatment_scores.csv` lists the wells of every set (column `wells`).
+# - TGFβ1 10 ng/ml has the highest score in CL1 at 1h (r = 0.95). But its 3 wells (C02, E01, E06) lie in odd rows of columns 1–6, the shifted area of section 3a. So this score most likely comes from the plate effect, not from TGFβ1.
 
 # ### 2b. mAP against DMSO
 # 
@@ -544,9 +544,9 @@ save_figure(fig, "02b_map-against-dmso")
 
 # **Result of 2b:**
 # 
-# - CBK600005 scores 0.60–1.0 at every dose, time and cell line.
+# - CBK600005 scores 0.58–1.0 at every dose, time and cell line.
 # - TGFβ1 becomes active at 4h in CL2 (2.5 and 10 ng/ml), and at 24h at all doses in both cell lines. TGFβ1 10 ng/ml is also active in CL1 at 4h, but its wells sit in the shifted area (section 4). CBK041498 is active mainly at 2 mM. CBK175924 is active at 2 mM in CL2 at every time point. CBK200566 is active at all doses in CL2 at 24h.
-# - IL6 and CBK600008 are never active.
+# - CBK600008 is never active. IL6 is active only at 10 ng/ml in CL2 at 24h, and its wells do not replicate.
 # - The grey band is widest in CL1 at 24h, the plate with uneven cell numbers.
 
 # ### 2c. The two readouts side by side, and the DMSO checks
@@ -615,10 +615,10 @@ save_figure(fig, "02_reproducibility-summary")
 
 # **Result:**
 # 
-# - **Percent replicating (2a)** rises with time: 19% (CL1) and 24% (CL2) at 1h, 19% and 48% at 4h, and 38% and 57% at 24h. Overall, 43 of 126 tests (34%) replicate.
-# - **mAP (2b)** calls 41 of 126 tests active: 14% / 19% at 1h, 24% / 43% at 4h, and 38% / 57% at 24h (CL1 / CL2).
-# - The two readouts mostly agree. 6 tests replicate without being active, and 4 tests are active without replicating.
-# - **DMSO checks:** random DMSO sets pass the correlation threshold 4.2–5.5% of the time (7.7% in CL2 at 4h). 5 of 120 fake DMSO treatments (4.2%) reach mAP p < 0.05, and none reaches q < 0.05. 3 of these 5 are in CL1 at 24h, the plate with uneven cell numbers.
+# - **Percent replicating (2a)** rises with time: 19% (CL1) and 24% (CL2) at 1h, 24% and 48% at 4h, and 38% and 62% at 24h. Overall, 45 of 126 tests (36%) replicate.
+# - **mAP (2b)** calls 42 of 126 tests active: 14% / 19% at 1h, 19% / 43% at 4h, and 43% / 62% at 24h (CL1 / CL2).
+# - The two readouts mostly agree. 7 tests replicate without being active, and 4 tests are active without replicating.
+# - **DMSO checks:** random DMSO sets pass the correlation threshold 4.2–5.5% of the time (7.4% in CL2 at 4h). 5 of 120 fake DMSO treatments (4.2%) reach mAP p < 0.05, and none reaches q < 0.05. 3 of these 5 are in CL1 at 24h, the plate with uneven cell numbers.
 # - So both readouts behave as expected on DMSO wells, and the activity calls are not chance.
 
 # ## 3. Replicate health
@@ -665,10 +665,10 @@ dmso_health.with_columns(pl.selectors.float().round(2))
 
 # **Result: FAIL. The unusual DMSO wells group in two kinds of plate area** (plate maps and tests in notebook 01).
 # 
-# - In CL1 at 1h, 33 of 127 DMSO wells (26%) are unusual, all in the odd rows (A, C, …, O) of columns 1–6. They share one profile (median r = 0.92 between them), so they shifted together.
-# - The same pattern is weaker at 4h (14 wells, 13 of them in odd rows of columns 1–5), and mostly gone at 24h (4 of 16 unusual wells). A pattern that follows every other row is technical (most likely liquid handling), not biological.
-# - At 24h, most unusual DMSO wells are low-count wells. In CL1 they sit mostly in columns 3–4 (rows F–L) and in rows L–P. In CL2, 15 of 22 sit in rows L–N. These are 16 wells in CL1 and 22 wells in CL2.
-# - These 24h wells have fewer QC-passing cells: median 473 vs 3,043 in CL1, and 3,113 vs 3,897 in CL2. The emptiest DMSO well of CL1 (N10) already failed well QC.
+# - In CL1 at 1h, 33 of 127 DMSO wells (26%) are unusual, all in the odd rows (A, C, …, O) of columns 1–6. They share one profile (median r = 0.91 between them), so they shifted together.
+# - The same pattern is weaker at 4h (11 wells, all in odd rows of columns 1–5), and mostly gone at 24h (4 of 15 unusual wells). A pattern that follows every other row is technical (most likely liquid handling), not biological.
+# - At 24h, most unusual DMSO wells are low-count wells. In CL1 they sit mostly in columns 3–4 (rows F–L) and in rows L–O. In CL2, 14 of 21 sit in rows L–N. These are 15 wells in CL1 and 21 wells in CL2.
+# - These 24h wells have fewer QC-passing cells: median 417 vs 3,088 in CL1, and 3,055 vs 3,881 in CL2. The emptiest DMSO well of CL1 (N10) already failed well QC.
 # - CL2 at 1h and 4h is nearly clean (2 and 8 unusual DMSO wells). At 4h, they sit in columns 17, 23 and 24.
 # - Treated wells in these areas take on the same shift, so a treatment can look active only because of where its wells sit. Below, we flag treatments and wells that correlate r ≥ 0.8 with the shared profile of the unusual DMSO wells.
 
@@ -806,11 +806,11 @@ save_figure(fig, "04_replicate-spread-and-outliers")
 
 # **Result:**
 # 
-# - 44 of 375 treated wells (12%) are outlier replicates, in 42 of 125 replicate sets with 3 wells. 33 are outliers because of strength, and 18 because of direction (7 for both). 19 of the 44 look like the unusual DMSO wells (r ≥ 0.8).
-# - CL1 at 1h has the most outliers (12). In 9 of them, one well lies in the shifted area of 3a while its two siblings do not. Examples are CBK041498 0.2 mM K02 and IL6 2.5 ng/ml K04 (r = 0.97–0.98 with the unusual DMSO wells).
-# - For TGFβ1 2.5 ng/ml at 1h, it is the reverse. The two "agreeing" wells sit in the shifted area, and the flagged well (N12) is the normal one. Plate position, not the treatment, explains these outliers.
-# - At 24h, several outliers are wells with few cells in row N, the band of unusual DMSO wells. In CL1 these are CBK200566 0.67 mM N04 (216 cells, siblings 2,077 and 2,101), TGFβ1 2.5 ng/ml N12 (175 cells) and CBK175924 0.67 mM N03 (133 cells). CBK175924 2 mM N08 failed well QC, so it is already left out.
-# - In CL2 these are CBK041498 0.67 mM N13 (300 cells, siblings 4,414 and 3,755) and CBK600005 0.67 mM L22 (887 cells).
+# - 47 of 375 treated wells (13%) are outlier replicates, in 46 of 125 replicate sets with 3 wells. 35 are outliers because of strength, and 17 because of direction (5 for both). 19 of the 47 look like the unusual DMSO wells (r ≥ 0.8).
+# - CL1 at 1h has the most outliers (14). In 9 of them, one well lies in the shifted area of 3a while its two siblings do not. Examples are CBK041498 0.2 mM K02 and IL6 2.5 ng/ml K04 (r = 0.98 with the unusual DMSO wells).
+# - For TGFβ1 2.5 ng/ml at 1h, it is the reverse. The two other wells (A04 and A07, in row A at the edge of the shifted area) both lie outside the DMSO range, and the flagged well (N12) is the normal one. Plate position, not the treatment, explains these outliers.
+# - At 24h, several outliers are wells with few cells in row N, the band of unusual DMSO wells. In CL1 these are CBK200566 0.67 mM N04 (240 cells, siblings 2,083 and 2,084), TGFβ1 2.5 ng/ml N12 (176 cells) and CBK175924 0.67 mM N03 (130 cells). CBK175924 2 mM N08 failed well QC, so it is already left out.
+# - In CL2 these are CBK041498 0.67 mM N13 (303 cells, siblings 4,374 and 3,756) and CBK600005 0.67 mM L22 (879 cells).
 # - `outlier_replicates.csv` gives the full list with positions, cell counts and correlations. Consider leaving out these wells (at least the low-cell wells) in later analyses.
 
 # ## 4. Phenotypic strength: how far is each treatment from DMSO?
@@ -907,16 +907,16 @@ strength_bar.set_label("strength: distance from DMSO / typical distance of 3 DMS
 save_figure(fig, "05_phenotypic-strength-heatmap")
 
 
-# **Result: PASS for 40 of 41 active treatments.** 40 active treatments are further from DMSO than a typical set of 3 random DMSO wells (strength 1.4–10.4). The exception is CBK175924 0.2 mM in CL2 at 24h (strength 0.9), which is active but does not replicate. 32 active treatments lie beyond the 95th percentile of the random DMSO sets.
+# **Result: PASS for 41 of 42 active treatments.** 41 active treatments are further from DMSO than a typical set of 3 random DMSO wells (strength 1.2–9.8). The exception is CBK175924 0.2 mM in CL2 at 24h (strength 0.8), which is active but does not replicate. 34 active treatments lie beyond the 95th percentile of the random DMSO sets.
 # 
-# - 41 of 126 tests are active (mAP q < 0.05): CBK600005 18 of 18, TGFβ1 9, CBK200566 6, CBK175924 5, CBK041498 3, IL6 0 and CBK600008 0 of 18.
-# - **CBK600005** is the strongest treatment. It is active at every dose, time and cell line (strength 3.0–10.4), and strongest in CL2 at 24h (9.3–10.4).
-# - At 24h, CBK600005 also lowers the number of QC-passing cells to 27–41% (CL1) and 43–61% (CL2) of DMSO (`cell_ratio` in `treatment_scores.csv`). So part of its effect may be toxicity. Notebook 04 tests cell loss.
-# - **TGFβ1** is active at all 3 doses in both cell lines at 24h (strength 2.2–3.6), and in CL2 already at 4h (2.5 and 10 ng/ml, strength 1.4–1.8). In CL1 at 24h, it also lowers the number of QC-passing cells to 52–58% of DMSO.
-# - The high TGFβ1 strength in CL1 at 1h (3.8 and 5.1) and 4h (4.9) comes with † (r = 0.91–0.98 with the unusual DMSO wells). So it is mostly the plate-position effect. The only active test with † is TGFβ1 10 ng/ml at 4h in CL1.
-# - **IL6** (strength 0.6–1.7) and **CBK600008** (0.7–1.4) are never active.
-# - **CBK200566** is active at all doses in CL2 at 24h (3.3–6.7, QC-passing cells 47–66% of DMSO), at 0.67 and 2 mM in CL2 at 4h (1.5–1.9), and at 2 mM in CL1 at 24h (3.8).
-# - **CBK041498** is active at 2 mM at 24h in both cell lines, and in CL2 at 4h. **CBK175924** is active at 2 mM in CL2 at every time point, at 0.2 mM in CL2 at 24h, and at 2 mM in CL1 at 4h (without replicating wells).
+# - 42 of 126 tests are active (mAP q < 0.05): CBK600005 18 of 18, TGFβ1 9, CBK200566 7, CBK175924 4, CBK041498 3, IL6 1 and CBK600008 0 of 18.
+# - **CBK600005** is the strongest treatment. It is active at every dose, time and cell line (strength 2.7–9.8), and strongest in CL2 at 24h (8.7–9.8).
+# - At 24h, CBK600005 also lowers the number of QC-passing cells to 27–41% (CL1) and 42–59% (CL2) of DMSO (`cell_ratio` in `treatment_scores.csv`). So part of its effect may be toxicity. Notebook 04 tests cell loss.
+# - **TGFβ1** is active at all 3 doses in both cell lines at 24h (strength 2.2–3.4), and in CL2 already at 4h (2.5 and 10 ng/ml, strength 1.3–1.8). In CL1 at 24h, it also lowers the number of QC-passing cells to 51–59% of DMSO.
+# - The high TGFβ1 strength in CL1 at 1h (3.9 and 5.4) and 4h (4.2) comes with † (r = 0.89–0.98 with the unusual DMSO wells). So it is mostly the plate-position effect. The only active test with † is TGFβ1 10 ng/ml at 4h in CL1.
+# - **IL6** (strength 0.7–1.7) is active only at 10 ng/ml in CL2 at 24h (strength 1.2), without replicating wells. **CBK600008** (0.7–1.4) is never active.
+# - **CBK200566** is active at all doses in CL2 at 24h (3.2–6.3, QC-passing cells 47–66% of DMSO), at 0.67 and 2 mM in CL2 at 4h (1.5–1.7), and at 0.67 and 2 mM in CL1 at 24h (2.7–3.9).
+# - **CBK041498** is active at 2 mM at 24h in both cell lines, and in CL2 at 4h. **CBK175924** is active at 2 mM in CL2 at every time point, and at 0.2 mM in CL2 at 24h (without replicating wells). It is never active in CL1.
 
 # ## 5. Dose and time
 # 
@@ -950,12 +950,12 @@ dose_response.filter(pl.col("pvalue") < 0.05).sort("agent", "cell_line", "time_p
 
 # **Result:**
 # 
-# - Only 1 of 42 dose tests is significant after correction: CBK600005 in CL1 at 4h (ρ = 0.90, q = 0.045). With 3 doses × 3 wells, the test has little power.
-# - 4 more tests rise with dose at p < 0.05 (ρ = 0.79–0.84, q = 0.06–0.09): CBK600005 in CL2 at 4h, CBK041498 at 24h in both cell lines, and CBK175924 in CL2 at 24h.
-# - CBK600005 has full strength already at the lowest stock dose (0.2 mM). Its strength is about the same at all 3 doses (heatmap above), so the tested doses are probably all above saturation.
-# - Most active agents are strongest at 24h. TGFβ1 in CL2 grows with time (1.0–1.2 at 1h, 1.4–2.5 at 4h, 2.4–3.6 at 24h).
-# - The medium TGFβ1 dose (5 ng/ml) is furthest from DMSO in CL2 at 4h and 24h, so TGFβ1 shows no clean dose response there. In CL1, the TGFβ1 dose order is clean at 24h (2.2, 2.9, 3.1 from low to high dose).
-# - IL6 stays near DMSO (0.6–1.7) at all doses and times. The 24h plate also had longer ER and AGP exposures.
+# - 4 of 42 dose tests are significant after correction (q = 0.045): CBK600005 in CL1 at 4h (ρ = 0.90) and in CL2 at 4h (ρ = 0.84), CBK175924 in CL2 at 4h (ρ = 0.84), and CBK041498 in CL1 at 24h (ρ = 0.84). With 3 doses × 3 wells, the test has little power.
+# - 2 more tests rise with dose at p < 0.05 (ρ = 0.79, q = 0.08): CBK041498 and CBK175924 in CL2 at 24h.
+# - CBK600005 has full strength already at the lowest stock dose (0.2 mM). On most plates its strength is about the same at all 3 doses (heatmap above), so the tested doses are probably near saturation. Only at 4h does it still rise a little with dose (CL1 2.7 → 4.1, CL2 4.7 → 5.4).
+# - Most active agents are strongest at 24h. TGFβ1 in CL2 grows with time (1.0–1.2 at 1h, 1.3–2.4 at 4h, 2.2–3.4 at 24h).
+# - The medium TGFβ1 dose (5 ng/ml) is furthest from DMSO in CL2 at 4h and 24h, so TGFβ1 shows no clean dose response there. In CL1, the TGFβ1 dose order is clean at 24h (2.3, 3.1, 3.3 from low to high dose).
+# - IL6 stays near DMSO (0.7–1.7) at all doses and times. The 24h plate also had longer ER and AGP exposures.
 
 # ## 6. Which treatments look alike?
 # 
@@ -1085,12 +1085,12 @@ save_figure(fig, "08_feature-groups-strongest-treatments")
 
 # **Result:**
 # 
-# - Among the 41 active treatments, treatments of the same agent correlate more (median r = 0.34) than treatments of different agents (median r = −0.04).
-# - The doses of one compound at one time point are nearly identical: CBK600005 median r = 0.92–0.95 within each time and cell line, CBK200566 in CL2 at 24h 0.87, TGFβ1 at 24h 0.77–0.85. So dose changes the size of the effect, not its direction.
-# - The two cell lines respond differently. CBK600005 correlates r = 0.47 between CL1 and CL2 at 1h, 0.56 at 4h, but 0.01 at 24h. For TGFβ1 at 24h, r = 0.24.
-# - Different compounds mostly do not look alike. The most similar pair of different agents reaches r = 0.60 (CBK041498 2 mM vs CBK600005 2 mM, both 24h CL1). TGFβ1 in CL2 shares part of its profile with CBK600005 at 24h in CL2 (median r = 0.46).
-# - **Feature groups:** CBK600005 at 24h changes AGP and nuclear DNA features most in CL2 (nuclear AGP 9.5, cell AGP 8.9, nuclear DNA 8.5), and shape and ER features in CL1 (4.5–5.4).
-# - CBK200566 changes mainly DNA features (2.3–3.6 in CL1; nuclear DNA 5.9, nuclear AGP 4.8 and nuclear shape 4.7 in CL2). TGFβ1 changes mostly ER (2.4–3.0) and, in CL2, nuclear AGP (3.3). CBK041498 and CBK175924 in CL2 change mostly Mito (2.6–3.2).
+# - Among the 42 active treatments, treatments of the same agent correlate more (median r = 0.33) than treatments of different agents (median r = −0.05).
+# - The doses of one compound at one time point are nearly identical: CBK600005 median r = 0.92–0.96 within each time and cell line, CBK200566 in CL2 at 24h 0.88, TGFβ1 at 24h 0.77–0.86. So dose changes the size of the effect, not its direction.
+# - The two cell lines respond differently. CBK600005 correlates r = 0.47 between CL1 and CL2 at 1h, 0.57 at 4h, but 0.02 at 24h. For TGFβ1 at 24h, r = 0.23.
+# - Different compounds mostly do not look alike. The most similar pair of different agents reaches r = 0.59 (CBK041498 2 mM vs CBK600005 2 mM, both 24h CL1). TGFβ1 in CL2 shares part of its profile with CBK600005 at 24h in CL2 (median r = 0.46).
+# - **Feature groups:** CBK600005 at 24h changes AGP and nuclear DNA features most in CL2 (nuclear AGP 9.7, cell AGP 9.0, nuclear DNA 8.5), and shape and ER features in CL1 (4.3–5.3).
+# - CBK200566 changes mainly DNA features (2.3–3.5 in CL1; nuclear DNA 5.5, nuclear AGP 4.8 and nuclear shape 4.8 in CL2). TGFβ1 changes mostly ER (2.2–3.0) and, in CL2, nuclear AGP (3.3). CBK041498 and CBK175924 in CL2 change mostly Mito (2.7–3.3). IL6 in CL2 changes little (at most 1.0, in cell shape).
 # - The ER and AGP changes at 24h may partly come from the longer exposures of that plate, although every comparison is against DMSO of the same plate.
 
 # ## 7. Save the results
@@ -1108,7 +1108,7 @@ scores.sort("cell_line", "time_point", pl.col("perturbation").replace_strict({p:
 
 # ## Summary
 # 
-# **Data:** 1,138 QCed well profiles (1,414 features, 2 wells left out by well QC) from 3 plates (1h, 4h, 24h) × 2 cell lines. Each plate and cell line has 21 treatments × 3 replicate wells, and 127 DMSO wells.
+# **Data:** 1,138 QCed well profiles (1,418 features, 2 wells left out by well QC) from 3 plates (1h, 4h, 24h) × 2 cell lines. Each plate and cell line has 21 treatments × 3 replicate wells, and 127 DMSO wells.
 # 
 # **What we did:**
 # 
@@ -1119,15 +1119,15 @@ scores.sort("cell_line", "time_point", pl.col("perturbation").replace_strict({p:
 # 
 # **Findings:**
 # 
-# - Reproducibility grows with time. Percent replicating is 19% / 24% at 1h, 19% / 48% at 4h, and 38% / 57% at 24h (CL1 / CL2). 41 of 126 tests are active by mAP. The DMSO checks are at chance (about 5%, and 4.2% for mAP).
+# - Reproducibility grows with time. Percent replicating is 19% / 24% at 1h, 24% / 48% at 4h, and 38% / 62% at 24h (CL1 / CL2). 42 of 126 tests are active by mAP. The DMSO checks are at chance (about 5%, and 4.2% for mAP).
 # - Doses: CBK600005 works at all 3 doses, already at 0.2 mM. CBK041498 and CBK175924 replicate mainly at 2 mM. CBK200566 and TGFβ1 (CL2) also replicate at lower doses.
-# - CL1 at 1h and 4h has a strong plate-position effect: 33 (1h) and 14 (4h) of 127 DMSO wells are shifted, nearly all in odd rows of columns 1–6. At 24h, low-cell wells are shifted: mostly columns 3–4 and rows L–P in CL1, and rows L–N in CL2.
+# - CL1 at 1h and 4h has a strong plate-position effect: 33 (1h) and 11 (4h) of 127 DMSO wells are shifted, all in odd rows of columns 1–6. At 24h, low-cell wells are shifted: mostly columns 3–4 and rows L–O in CL1, and rows L–N in CL2.
 # - These shifted areas explain most outlier replicates, and the apparent TGFβ1 effect in CL1 at 1h and 4h.
-# - 44 of 375 treated wells (12%) are outlier replicates. Many of them sit in the shifted areas or have few cells.
-# - CBK600005 is active in all 18 tests (strength up to 10.4), flat across doses, and lowers the QC-passing cell count at 24h (27–41% of DMSO in CL1, 43–61% in CL2). It has a strong effect, possibly with toxicity.
-# - TGFβ1 is active at all doses at 24h in both lines, and grows with time in CL2. It shows no clean dose response in CL2 (5 ng/ml strongest). IL6 and CBK600008 are never active.
-# - CBK200566 is strongly active in CL2 at 24h (all doses). CBK041498 and CBK175924 are active mainly at 2 mM, CBK175924 in CL2 at every time point.
-# - The doses of one compound share one profile. Different compounds mostly do not look alike (r ≤ 0.60). The two cell lines respond differently to the same treatment (for example, r = 0.01 for CBK600005 at 24h).
+# - 47 of 375 treated wells (13%) are outlier replicates. Many of them sit in the shifted areas or have few cells.
+# - CBK600005 is active in all 18 tests (strength up to 9.8), mostly flat across doses, and lowers the QC-passing cell count at 24h (27–41% of DMSO in CL1, 42–59% in CL2). It has a strong effect, possibly with toxicity.
+# - TGFβ1 is active at all doses at 24h in both lines, and grows with time in CL2. It shows no clean dose response in CL2 (5 ng/ml strongest). CBK600008 is never active, and IL6 only once (10 ng/ml, CL2, 24h, without replicating wells).
+# - CBK200566 is strongly active in CL2 at 24h (all doses), and also active in CL1 at 24h (0.67 and 2 mM). CBK041498 and CBK175924 are active mainly at 2 mM, CBK175924 in CL2 at every time point.
+# - The doses of one compound share one profile. Different compounds mostly do not look alike (r ≤ 0.59). The two cell lines respond differently to the same treatment (for example, r = 0.02 for CBK600005 at 24h).
 # 
 # **Caveats:**
 # 

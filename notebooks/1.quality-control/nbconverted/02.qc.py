@@ -5,11 +5,11 @@
 # 
 # **Question:** which images and which cells are good enough to keep for the analysis?
 # 
-# **Answer: 67–73% of CL1 cells and 74–78% of CL2 cells pass both checks. The limits of the coSMicQC paper do not suit these data, so we tuned the profile QC rule per cell line (section 12). The tuned rule removes debris and merged nuclei, and keeps the healthy G1 and G2 cells.**
+# **Answer: 71–80% of CL1 cells and 83–85% of CL2 cells pass both checks. The limits of the coSMicQC paper do not suit these data, so we tuned the profile QC rule per cell line (section 12). The tuned rule removes debris and merged nuclei, and keeps the healthy G1 and G2 cells.**
 # 
-# - **Image QC:** 192 of 10,251 images are blurred or over-exposed. They hold 1.8% of all cells. Most are over-exposed Mito images of CL1 at 24h.
-# - **Profile QC:** 26–30% of CL1 cells and 21–25% of CL2 cells fail. Most of them are debris: objects too small, or with too little DNA, to be one nucleus (14–21% of all objects). The rest are merged nuclei and irregular outlines.
-# - **Healthy cells kept:** the tuned rule fails 4–7% of the G1 cells and 3–8% of the G2 cells. With the limits of the paper, condition 3 failed 84–98% of the G2 cells.
+# - **Image QC:** 192 of 10,253 images are blurred or over-exposed. They hold 1.8% of all cells. Most are over-exposed Mito images of CL1 at 24h.
+# - **Profile QC:** 20–25% of CL1 cells and 14–17% of CL2 cells fail. About half of them are debris: objects too small, or with too little DNA, to be one nucleus (7–15% of all objects). The rest are merged nuclei and irregular outlines.
+# - **Healthy cells kept:** the tuned rule fails 4–8% of the G1 cells and 3–8% of the G2 cells. With the limits of the paper, condition 3 failed 69–93% of the G2 cells.
 # 
 # This notebook checks the data at two levels, and adds one pass/fail column for each level:
 # 
@@ -257,7 +257,7 @@ print(f"{cells.height:,} cells, no missing values in the 4 measurements")
 in_time_order(cells.group_by("plate", "cell_line").agg(pl.len().alias("cells"), pl.col("Metadata_Well").n_unique().alias("wells")))
 
 
-# **Result: PASS.** The data hold 3,887,050 cells, none with missing values, and 190 wells per plate and cell line.
+# **Result: PASS.** The data hold 3,589,150 cells, none with missing values, and 190 wells per plate and cell line.
 
 # # Part A: image QC
 # 
@@ -318,7 +318,7 @@ in_time_order(
 )
 
 
-# **Result: 64 of 10,251 images are blurred (0–1.6% per plate and cell line).**
+# **Result: 64 of 10,253 images are blurred (0–1.6% per plate and cell line).**
 # 
 # - Most blurred images are in CL2 at 24h (27) and CL1 at 1h (17), and most of them are in the DNA, RNA or AGP channel.
 # - Apart from these images, the focus is similar across plates.
@@ -460,9 +460,9 @@ in_time_order(
 sites.filter(pl.col("image_qc") == "fail").group_by(failure_type.alias("failed images")).len().sort("len", descending=True)
 
 
-# **Result: 192 images fail (128 over-exposed, 47 blurred, 17 both). They hold 68,817 cells, 1.8% of all cells.**
+# **Result: 192 images fail (128 over-exposed, 47 blurred, 17 both). They hold 64,552 cells, 1.8% of all cells.**
 # 
-# - CL1 at 24h loses the most: 5.7% of its cells, nearly all because of over-exposed Mito images. All other groups lose 0.4–1.5%.
+# - CL1 at 24h loses the most: 5.7% of its cells, nearly all because of over-exposed Mito images. All other groups lose 0.4–1.6%.
 # - **Blurred examples:** a large out-of-focus object, softly blurred nuclei, and a bright streak of debris across the image. One example looks sharp at this zoom, so the blur check also removes a few good images.
 # - **Over-exposed examples:** bright clumps of cells with large saturated areas in the Mito channel, and the debris streak in the DNA channel.
 
@@ -543,7 +543,7 @@ rates
 overlap
 
 
-# **Result: in the expected range.** 25.5–30.9% of cells fail at least one condition. Condition 3 flags the most cells (20.5–25.9%). Condition 1 flags 1.9–3.5%, and condition 2 flags 6.3–7.7%.
+# **Result: in the expected range.** 25.9–31.2% of cells fail at least one condition. Condition 3 flags the most cells (20.8–26.1%). Condition 1 flags 2.0–3.6%, and condition 2 flags 6.5–8.1%.
 
 # ## 7. Where do the DNA limits sit?
 # 
@@ -604,9 +604,9 @@ peaks.select("plate", "cell_line", pl.col("^.*vs_first_peak$").round(2))
 
 # **Result: PASS for condition 1, FAIL for condition 3 in both cell lines.**
 # 
-# - The condition 1 limit lies at 2.4–2.6 times the G1 peak in CL1, and at 2.3–2.4 times in CL2. Both are above the G2 peak.
-# - The condition 3 limit lies at 1.64–1.69 times the G1 peak in CL1, and at 1.49–1.55 times in CL2. Both are below the G2 peak, so condition 3 flags healthy G2 cells.
-# - The limits are low because the many small objects with too little DNA lower the average of each plate and cell line.
+# - The condition 1 limit lies at 2.5–2.7 times the G1 peak in CL1, and at 2.4–2.5 times in CL2. Both are above the G2 peak.
+# - The condition 3 limit lies at 1.70–1.81 times the G1 peak in CL1, and at 1.58–1.65 times in CL2. Both are below the G2 peak, so condition 3 flags healthy G2 cells.
+# - The limits are low because the small objects with too little DNA lower the average of each plate and cell line.
 
 # ## 8. Which DNA groups fail?
 # 
@@ -685,11 +685,11 @@ too_much
 
 # **Result: FAIL for G2 cells in both cell lines.**
 # 
-# - Too much DNA: 3.9–5.4% of CL1 objects and 2.0–2.5% of CL2 objects. All of them fail.
-# - First peak: 5.1–11.4% fail.
-# - Second peak: 83.9–92.2% fail in CL1, and 94.6–98.5% in CL2.
-# - **Condition 3 causes the G2 failures.** It fails 82.9–91.6% of CL1 G2 cells and 94.2–98.4% of CL2 G2 cells.
-# - Too little DNA: only 3.9–10.1% fail. So the QC keeps most small objects.
+# - Too much DNA: 4.3–6.0% of CL1 objects and 2.3–2.8% of CL2 objects. All of them fail.
+# - First peak: 5.6–11.8% fail.
+# - Second peak: 71.1–89.1% fail in CL1, and 85.3–93.9% in CL2.
+# - **Condition 3 causes the G2 failures.** It fails 69.1–88.1% of CL1 G2 cells and 84.4–93.3% of CL2 G2 cells.
+# - Too little DNA: only 3.0–9.5% fail. So the QC keeps most small objects.
 
 # ## 9. Do flagged cells look wrong?
 # 
@@ -781,8 +781,8 @@ in_time_order(cells.group_by("cell_line", "plate").agg(
 
 # **Result: FAIL for both cell lines.**
 # 
-# - The G2 peak almost disappears: from 17–22% of objects to 0.3–5.2%.
-# - The share of objects with too little DNA rises after QC (from 17–24% to 21–31%), because QC removes other objects and keeps these.
+# - The G2 peak almost disappears: from 19–25% of objects to 1.5–9.9%.
+# - The share of objects with too little DNA rises after QC (from 9–19% to 12–25%), because QC removes other objects and keeps these.
 
 # ## 11. Do our choices change the result?
 # 
@@ -809,13 +809,13 @@ for version, table in versions.items():
 pl.concat(rows).select("version", pl.exclude("version")).sort("cell_line", "version")
 
 
-# **Result: the choice of z-scores matters for CL1, not for CL2.** With z-scores per cell line, 87% of the CL1 G2 cells fail with both sets of limits. With z-scores over the whole plate, 22% fail. In CL2, 96–100% of the G2 cells fail with all three choices.
+# **Result: the choice of z-scores matters for CL1, not for CL2.** With z-scores per cell line, 78–79% of the CL1 G2 cells fail with both sets of limits. With z-scores over the whole plate, 13% fail. In CL2, 89–100% of the G2 cells fail with all three choices.
 
 # ## 12. Tune the rule per cell line
 # 
 # Sections 7–11 show two problems with the limits of the paper:
 # 
-# - About a fifth of the objects are small objects with too little DNA (debris, pieces of nuclei). No condition removes them.
+# - 9–19% of the objects are small objects with too little DNA (debris, pieces of nuclei). The conditions remove few of them.
 # - These objects lower the average DNA of each plate and cell line. So the z-score limits move down, and condition 3 flags healthy G2 cells.
 # 
 # We fix both in two steps, and choose the limits on the **DMSO wells** only:
@@ -911,8 +911,8 @@ show_examples({
 
 # **Result: PASS, with one trade-off in CL1.**
 # 
-# - **Debris rule:** the rule "under 20 pixels or under 0.6 × G1 DNA" removes 19% of CL1 objects and 18% of CL2 objects. It removes no G1 or G2 object. In the images, the removed CL1 objects are small pieces next to other nuclei, so we use 0.6 for CL1. In CL2, many objects between 0.5 and 0.6 × G1 look like whole, dim nuclei, so we use 0.5 for CL2 (16% of CL2 objects).
-# - **Condition 3:** we compute the z-scores without the debris, and set condition 2 at z < −2.0. Then a condition 3 limit of z > 1.5 fails 4–6% of the G1 and G2 objects in the DMSO wells. It catches 97% (CL1) and 99.8% (CL2) of the objects with too much DNA. Without condition 3, only 56–67% of them fail. The CL1 cells that z > 1.5 no longer flags look like single normal nuclei.
+# - **Debris rule:** the rule "under 20 pixels or under 0.6 × G1 DNA" removes 13% of CL1 objects and 9% of CL2 objects in the DMSO wells. It removes no G1 or G2 object. In the images, the removed CL1 objects are small pieces next to other nuclei, so we use 0.6 for CL1. In CL2, many objects between 0.5 and 0.6 × G1 look like whole, dim nuclei, so we use 0.5 for CL2 (8% of CL2 objects).
+# - **Condition 3:** we compute the z-scores without the debris, and set condition 2 at z < −2.0. Then a condition 3 limit of z > 1.5 fails 4.5–6% of the G1 and G2 objects in the DMSO wells. It catches 96% (CL1) and 99.8% (CL2) of the objects with too much DNA. Without condition 3, only 57–68% of them fail. The CL1 cells that z > 1.5 no longer flags look like single normal nuclei.
 # - **Condition 2:** the solidity z-score flags G1 and G2 objects at about the same rate, so the DNA groups cannot choose its limit. In the images, objects between −2.0 and −1.6 are mostly normal bean- or kidney-shaped nuclei. Below −2.0, notched, cut and merged outlines become common. So we use z < −2.0 for both cell lines.
 # - **Trade-off:** with z < −2.0, CL1 fails about 6% of its G2 objects, a little over the 5% goal. A limit of −2.5 would meet the goal, but it would also keep many of the notched and merged outlines in the images.
 # - The table above shows the 3 best settings per cell line with under 5% G1 and G2 failures. The full scan is in `results/profile-qc_limit-scan.csv`.
@@ -1033,12 +1033,12 @@ show_examples({
 
 # **Result: PASS.**
 # 
-# - The tuned rule fails 25.9–29.5% of CL1 objects and 21.1–25.2% of CL2 objects. The debris rule alone removes 17.2–20.7% (CL1) and 14.2–18.0% (CL2).
-# - **Debris removed:** 87–88% of the CL1 objects and 78–84% of the CL2 objects with less than 0.7 × G1 DNA.
-# - **Merged nuclei removed:** 96–98% of the CL1 objects and 99.8–100% of the CL2 objects with too much DNA.
-# - **Healthy cells kept:** the rule fails 4.0–4.6% (CL1) and 3.7–7.0% (CL2) of the G1 objects. It fails 5.6–6.4% (CL1) and 3.3–8.4% (CL2) of the G2 objects. Both peaks stay in the DNA plot, and the 3× and 4× bumps and the debris tail are gone.
-# - **Example cells:** passed cells hold one nucleus each. Failed cells are mostly small pieces and bright specks, and some merged nuclei.
-# - Treated cells fail at a rate close to DMSO (median difference 0.6 points). The exceptions are CBK600005 (40.1% against 19.7%) and CBK200566 (28.7% against 19.7%) at 24h in CL2. These treatments may make more small objects, for example pieces of dying nuclei. Check these wells before filtering.
+# - The tuned rule fails 19.6–24.9% of CL1 objects and 14.2–17.0% of CL2 objects. The debris rule alone removes 10.3–15.4% (CL1) and 6.6–8.9% (CL2).
+# - **Debris removed:** 84–85% of the CL1 objects and 70–74% of the CL2 objects with less than 0.7 × G1 DNA.
+# - **Merged nuclei removed:** 93–98% of the CL1 objects and 99.6–100% of the CL2 objects with too much DNA.
+# - **Healthy cells kept:** the rule fails 4.2–5.0% (CL1) and 3.9–7.6% (CL2) of the G1 objects. It fails 5.2–6.8% (CL1) and 2.7–7.5% (CL2) of the G2 objects. Both peaks stay in the DNA plot, and the 3× and 4× bumps and the debris tail are gone.
+# - **Example cells:** passed cells hold one nucleus each. Failed cells are small pieces, irregular or notched nuclei, and touching or merged nuclei.
+# - Treated cells fail at a rate close to DMSO (median difference 0.6 points). The exceptions are CBK600005 (32.7% against 12.9%) and CBK200566 (20.5% against 12.9%) at 24h in CL2. These treatments may make more small objects, for example pieces of dying nuclei. Check these wells before filtering.
 
 # # Part C: the QC profile
 # 
@@ -1127,18 +1127,18 @@ print(f"{qc_profile_path.name}: {qc_summary['len'].sum():,} cells, {len(schema):
 
 # **Result: PASS.**
 # 
-# - The QC profile holds all 3,887,050 cells and 4,058 columns (78.4 GiB): the 4,050 columns of the profiles plus 8 new columns.
-# - Every cell has both QC results. 66.6–73.2% of CL1 cells and 74.4–77.8% of CL2 cells pass both checks.
+# - The QC profile holds all 3,589,150 cells and 4,058 columns (72.8 GiB): the 4,050 columns of the profiles plus 8 new columns.
+# - Every cell has both QC results. 70.9–79.5% of CL1 cells and 82.5–84.6% of CL2 cells pass both checks.
 
 # ## Summary
 # 
-# - **Data:** 3,887,050 single objects from 3 plates (1h, 4h and 24h) and 2 cell lines.
+# - **Data:** 3,589,150 single objects from 3 plates (1h, 4h and 24h) and 2 cell lines.
 # - **Image QC:** an image fails if a channel is blurred (focus more than 5 MADs below its plate and cell line) or over-exposed (over 1% of pixels at the camera's maximum). 192 images fail, and they hold 1.8% of cells.
 # - **Profile QC, tuned per cell line on the DMSO wells (sections 12–13):**
 #   - Debris rule: an object fails if its nucleus is under 20 pixels across, or holds less than 0.6 × (CL1) or 0.5 × (CL2) the G1 DNA.
 #   - coSMicQC on the other objects, for both cell lines: condition 1 at z > 1.5 (as in the paper), condition 2 at z < −2.0, and condition 3 at z > 1.5.
-#   - 21–30% of objects fail, most of them debris. The rule keeps 92–97% of the healthy G1 and G2 cells, and removes 96–100% of the merged nuclei.
-# - **Output:** `results/qc_Panc1_hPSC_sc-profiles.parquet`, one table for all plates. Keep the cells where `Metadata_image_qc` and `Metadata_profile_qc` are both `pass` (67–78% of cells), then preprocess.
+#   - 14–25% of objects fail, about half of them debris. The rule keeps 92–97% of the healthy G1 and G2 cells, and removes 93–100% of the merged nuclei.
+# - **Output:** `results/qc_Panc1_hPSC_sc-profiles.parquet`, one table for all plates. Keep the cells where `Metadata_image_qc` and `Metadata_profile_qc` are both `pass` (71–85% of cells), then preprocess.
 # - **Caveats:**
 #   - The blur check removes a few sharp images.
 #   - We tuned the limits on this dataset, with the DNA groups as the control. We set condition 2 from the images, because DNA cannot show a shape error.

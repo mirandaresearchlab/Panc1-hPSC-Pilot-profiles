@@ -150,9 +150,9 @@ failed_wells
 
 # **Result: PASS.**
 # 
-# - The data hold 2,843,305 cells and 1,140 wells, with 1,414 features.
-# - 5,313 cells (0.19%) have a missing value, and we drop them. The well profiles have no missing values.
-# - 2 wells fail well QC (24h plate, CL1): N08 (CBK175924 2 mM, 96 QC-passing cells) and N10 (DMSO, 77). We leave them out with their cells, so 1,138 wells and 2,837,819 cells remain.
+# - The data hold 2,848,703 cells and 1,140 wells, with 1,418 features.
+# - 5,388 cells (0.19%) have a missing value, and we drop them. The well profiles have no missing values.
+# - 2 wells fail well QC (24h plate, CL1): N08 (CBK175924 2 mM, 97 QC-passing cells) and N10 (DMSO, 87). We leave them out with their cells, so 1,138 wells and 2,843,131 cells remain.
 
 # ## 2. Add the technical factors to each well
 # 
@@ -247,8 +247,8 @@ embed(agg_profiles, "wells")
 
 # **Result:**
 # 
-# - 0.074% of the single-cell values and 0.005% of the well values are clipped.
-# - Single cells need 397 principal components to explain 95% of the variance. Wells need only 12, because the median of each well removes most of the variation between single cells.
+# - 0.072% of the single-cell values and 0.004% of the well values are clipped.
+# - Single cells need 400 principal components to explain 95% of the variance. Wells need only 12, because the median of each well removes most of the variation between single cells.
 
 # ## 4. What separates the single cells?
 # 
@@ -322,9 +322,9 @@ save_fig(fig, "02_umap_wells")
 
 # **Result:**
 # 
-# - Each cell line is normalized to its own DMSO wells, but the two lines still separate partly (a). The 24h wells spread into arms at the top left and the bottom (b).
+# - Each cell line is normalized to its own DMSO wells, but the two lines still separate partly (a). The 24h wells spread toward the top left, where a few small groups sit apart (b).
 # - CBK600005 forms its own groups at the edge of the map (c). TGFβ1 and the other treatments mostly mix with DMSO.
-# - A long arm reaches to the bottom right. It holds 1h CL1 wells, DMSO and treated, so it is not a treatment effect. Section 6 shows what it is.
+# - A long arm reaches to the right. It holds 1h CL1 wells, DMSO and treated, so it is not a treatment effect. Section 6 shows what it is.
 
 # ## 6. Batch effects: UMAP of the DMSO wells
 # 
@@ -380,8 +380,8 @@ dmso.group_by("time_point", "cell_line", "shifted_area").agg(
 # **Result: FAIL. The DMSO wells form groups that follow technical factors.**
 # 
 # - **Plate (a).** The DMSO wells of the 3 plates mix. Each plate was normalized to its own DMSO cells, so the batches show no overall shift.
-# - **Plate area (c).** The CL1 DMSO wells in the odd rows of columns 1–6 at 1h form their own island (right). They lie 2.5 times further from the map centre than the other CL1 DMSO wells of that plate. The medians are 11.1 vs 4.4 UMAP units. At 4h and 24h, the same wells sit at the edge of the main cloud (6.2 vs 3.9, and 6.1 vs 4.5).
-# - **Cell number (d).** Two small groups at the top hold 24h DMSO wells. The CL1 group (top left) has few cells (blue).
+# - **Plate area (c).** The CL1 DMSO wells in the odd rows of columns 1–6 at 1h form their own island (right). They lie 2.7 times further from the map centre than the other CL1 DMSO wells of that plate. The medians are 11.2 vs 4.2 UMAP units. At 4h and 24h, the same wells sit at the edge of the main cloud (6.6 vs 3.8, and 6.9 vs 4.3).
+# - **Cell number (d).** Three small groups at the top left hold 24h DMSO wells. The two CL1 groups have few cells (blue).
 # - **Imaging time (f).** Imaging time runs as a smooth gradient across the main cloud, from early rows (light) to late rows (dark). Section 8b tests this gradient.
 # - **Cell line (b).** The two cell lines still separate partly, as expected. They differ in biology, even after we normalized each line to its own DMSO wells.
 
@@ -480,8 +480,8 @@ save_fig(fig, "03_plate-maps_dmso-distance")
 
 # **Result:**
 # 
-# - **CL1 at 1h:** 33 of 127 DMSO wells are unusual, and all 33 lie in the odd rows of columns 1–6. The map shows stripes in every other row of the left part of the plate. Their cell number is close to normal (median 3,130 vs 3,335 cells), so this is not a density effect. At 4h, the same pattern is weaker: 14 unusual wells, 13 of them in the same area.
-# - **24h:** the unusual DMSO wells follow the low-count areas of notebook 02. In CL1, 16 DMSO wells are unusual (median 2,394 vs 4,359 cells), 3 of them in the odd-row area. In CL2, 22 are unusual (median 4,607 vs 4,776 cells).
+# - **CL1 at 1h:** 33 of 127 DMSO wells are unusual, and all 33 lie in the odd rows of columns 1–6. The map shows stripes in every other row of the left part of the plate. Their cell number is close to normal (median 2,924 vs 3,105 cells), so this is not a density effect. At 4h, the same pattern is weaker: 11 unusual wells, all in the same area.
+# - **24h:** the unusual DMSO wells follow the low-count areas of notebook 02. In CL1, 15 DMSO wells are unusual (median 2,132 vs 4,115 cells), 3 of them in the odd-row area. In CL2, 21 are unusual (median 4,010 vs 4,408 cells).
 # - **CL2 at 1h and 4h** is nearly clean: 2 and 8 unusual wells.
 
 # ## 8. Which technical factors explain the DMSO differences?
@@ -555,11 +555,11 @@ save_fig(fig, "04_dmso_distance-vs-cell-number")
 
 # **Result of the distance test: H0 rejected for plate area and cell number. The plate edge and the imaging order do not change the distance (section 8b finds a row gradient).**
 # 
-# - **Plate area:** in CL1, the DMSO wells in the odd rows of columns 1–6 lie further from the typical DMSO well than the other CL1 DMSO wells. They lie 3.8 times further at 1h (Mann–Whitney p = 2 × 10⁻¹⁷) and 2.1 times further at 4h (p = 9 × 10⁻¹⁵). At 24h the ratio is 1.5 (p = 0.00008). But this area overlaps the low-count block in columns 3–4, so the cause at 24h is not clear.
+# - **Plate area:** in CL1, the DMSO wells in the odd rows of columns 1–6 lie further from the typical DMSO well than the other CL1 DMSO wells. They lie 3.7 times further at 1h (Mann–Whitney p = 2 × 10⁻¹⁷) and 1.9 times further at 4h (p = 5 × 10⁻¹⁵). At 24h the ratio is 1.6 (p = 0.00006). But this area overlaps the low-count block in columns 3–4, so the cause at 24h is not clear.
 # - A pattern in every other row points to liquid handling (for example one channel of a multichannel dispenser), not to biology. The records do not show which step caused it.
-# - **Cell number:** DMSO wells whose cell number is further from the median differ more, on every plate. rho is 0.23–0.31 at 1h, 0.36–0.50 at 4h and 0.48–0.55 at 24h. The scatter plots have a V shape: wells with fewer cells and wells with more cells both differ.
-# - **Plate edge:** rho is −0.27 to 0.02, except for CL1 at 24h (−0.33). On that plate, the low-count block lies inside the plate, so edge wells have more cells (notebook 02). This is the cell number effect, not an edge effect.
-# - **Imaging order:** rho is −0.17 to −0.01 at 1h and 4h. So DMSO wells imaged later are not *further* from the typical DMSO well. At 24h, rho is 0.31 (CL1) and 0.40 (CL2), but the rows imaged last (M–N) are also the low-count rows.
+# - **Cell number:** DMSO wells whose cell number is further from the median differ more, on every plate. rho is 0.23–0.29 at 1h, 0.44 at 4h and 0.55–0.56 at 24h. The scatter plots have a V shape: wells with fewer cells and wells with more cells both differ.
+# - **Plate edge:** rho is −0.28 to −0.02, except for CL1 at 24h (−0.33). On that plate, the low-count block lies inside the plate, so edge wells have more cells (notebook 02). This is the cell number effect, not an edge effect.
+# - **Imaging order:** rho is −0.14 to −0.01 at 1h and 4h. So DMSO wells imaged later are not *further* from the typical DMSO well. At 24h, rho is 0.28 (CL1) and 0.30 (CL2), but the rows imaged last (M–N) are also the low-count rows.
 # - A gradient can move wells in one direction at the top of the plate and in the other direction at the bottom. This test cannot find such a gradient. Section 8b tests for it.
 
 # ### 8b. Gradients across the plate
@@ -623,10 +623,10 @@ save_fig(fig, "04b_dmso_gradients")
 
 # **Result of 8b: H0 rejected for cell number and for the row (= imaging order). The edge and the column have weaker links.**
 # 
-# - **Cell number** is the strongest gradient. It follows a PC in every panel (|rho| 0.69–0.87, and the PC carries 8–49% of the DMSO variation). In 5 of the 6 panels, it is PC1 or PC2.
-# - **Row (= imaging order)** follows a PC in every panel. In CL2 it is a medium PC (|rho| 0.49–0.72, PC2, 16–17% of the variation). In CL1 it is a small PC (|rho| 0.56–0.71, PC4, 3–4%). So the DMSO profiles drift from the top rows to the bottom rows of the plate.
+# - **Cell number** is the strongest gradient. It follows a PC in every panel (|rho| 0.71–0.88, and the PC carries 8–50% of the DMSO variation). In 5 of the 6 panels, it is PC1 or PC2.
+# - **Row (= imaging order)** follows a PC in every panel. In CL2 it is a medium PC (|rho| 0.49–0.71, PC2, 15–17% of the variation). In CL1 it is a small PC (|rho| 0.56–0.75, PC4, 3–4%). So the DMSO profiles drift from the top rows to the bottom rows of the plate.
 # - The microscope imaged the plate row by row. So the drift can be a position effect or a drift during the 3.8 hours of imaging. A position effect can come from liquid handling or temperature across the plate, for example. The data cannot tell the two apart.
-# - **Edge and column:** most of their strong links share a PC with cell number or with the odd-row area. For example, in CL1 at 1h, PC1 (70% of the variation) is the shifted area. On their own, the edge and the column follow mostly small PCs. For example, the edge in CL2 at 4h has rho −0.75 with PC3 (10%).
+# - **Edge and column:** most of their strong links share a PC with cell number or with the odd-row area. For example, in CL1 at 1h, PC1 (69% of the variation) is the shifted area. On their own, the edge and the column follow mostly small PCs. For example, the edge in CL2 at 4h has rho −0.76 with PC3 (10%). The exception is the edge in CL2 at 24h: it follows PC1 (60% of the variation, rho −0.61), while cell number follows PC3. But the edge does not change the distance from DMSO on this plate (section 8, rho −0.06).
 # - The UMAP of section 6 shows the same patterns: the imaging-time gradient in panel f, and the low-count wells in panel d.
 
 # ## 9. How many features follow cell number?
@@ -657,7 +657,8 @@ follow = (
 )
 summary = follow.filter(pl.col("category") == "All features").sort("cell_line", pl.col("time_point").cast(pl.Enum(plate_order)))
 summary.select("cell_line", "time_point", "n", pl.col("pct").round(1)).join(
-    rho_table.sort(pl.col("rho").abs(), descending=True).group_by("cell_line", "time_point", maintain_order=True)
+    # a feature that is constant in the DMSO wells has rho NaN, which would sort first
+    rho_table.filter(pl.col("rho").is_not_nan()).sort(pl.col("rho").abs(), descending=True).group_by("cell_line", "time_point", maintain_order=True)
     .agg(top_feature=pl.col("feature").first(), top_rho=pl.col("rho").first().round(2)),
     on=["cell_line", "time_point"], maintain_order="left",
 )
@@ -688,9 +689,9 @@ save_fig(fig, "05_dmso_features-following-cell-number")
 
 # **Result: FAIL on every plate.**
 # 
-# - 20–58% of the 1,414 features follow cell number in DMSO wells (pass: below 10%). The share is highest for CL1 at 24h (58%), where cell numbers vary most, and for CL2 at 4h (48%).
-# - Neighbor features (how crowded a cell is) follow cell number most in CL2 at 4h and 24h (62–100% of 8 features). Texture, intensity and correlation features follow it in every group. Cell and nucleus shape (AreaShape) follow it least (0–17%).
-# - The top features reach |rho| 0.82–0.89, for example `Cells_Correlation_RWC_CorrDNA_CorrER`.
+# - 20–58% of the 1,418 features follow cell number in DMSO wells (pass: below 10%). The share is highest for CL1 at 24h (58%), where cell numbers vary most, and for CL2 at 4h (50%).
+# - Neighbor features (how crowded a cell is) follow cell number most in CL2 at 4h and 24h (75–88% of 8 features). Texture, intensity and correlation features follow it in every group. Cell and nucleus shape (AreaShape) follow it least (0–18%).
+# - The top features reach |rho| 0.83–0.95, for example `Cells_Correlation_RWC_CorrDNA_CorrER`.
 # - So a treatment that changes the cell number also changes many features through density alone. Notebook 04 checks this for the treatments that lower the cell number.
 
 # ## 10. Save the results
@@ -723,12 +724,12 @@ wells.select(
 # 
 # | Batch effect | Where | Evidence | What to do |
 # |---|---|---|---|
-# | **Plate area** | CL1, odd rows of columns 1–6, at 1h (strong) and 4h (weaker) | 33 (1h) and 14 (4h) of 127 DMSO wells are unusual, nearly all in this area. They are 3.8× and 2.1× further from the typical DMSO well, and form their own UMAP island. | Flag treated wells in this area (notebook 03 marks them †). Check the liquid handling of these rows. |
-# | **Cell number** | every plate, strongest at 24h | DMSO distance follows cell number (rho 0.23–0.55). 20–58% of features follow cell number. | Compare wells with DMSO wells of similar cell number, or correct for cell number. Read the profiles of treatments that lower cell number with care (notebook 04). |
-# | **Low-count areas** | 24h plate: CL1 columns 3–4 and rows M–N, CL2 rows L–N | 16 (CL1) and 22 (CL2) unusual DMSO wells with fewer cells | A seeding or handling problem (notebook 02). It is part of the cell number effect. |
-# | **Row gradient (= imaging order)** | every plate, clearest in CL2 | A PC of the DMSO wells follows the row: \|rho\| 0.49–0.72 and 16–17% of the DMSO variation in CL2, 3–4% in CL1. | Randomize the layout, so treatments are not tied to rows. Put DMSO wells in every row. Consider a row-wise correction. |
+# | **Plate area** | CL1, odd rows of columns 1–6, at 1h (strong) and 4h (weaker) | 33 (1h) and 11 (4h) of 127 DMSO wells are unusual, all in this area. They are 3.7× and 1.9× further from the typical DMSO well, and form their own UMAP island. | Flag treated wells in this area (notebook 03 marks them †). Check the liquid handling of these rows. |
+# | **Cell number** | every plate, strongest at 24h | DMSO distance follows cell number (rho 0.23–0.56). 20–58% of features follow cell number. | Compare wells with DMSO wells of similar cell number, or correct for cell number. Read the profiles of treatments that lower cell number with care (notebook 04). |
+# | **Low-count areas** | 24h plate: CL1 columns 3–4 and rows M–N, CL2 rows L–N | 15 (CL1) and 21 (CL2) unusual DMSO wells with fewer cells | A seeding or handling problem (notebook 02). It is part of the cell number effect. |
+# | **Row gradient (= imaging order)** | every plate, clearest in CL2 | A PC of the DMSO wells follows the row: \|rho\| 0.49–0.71 and 15–17% of the DMSO variation in CL2, 3–4% in CL1. | Randomize the layout, so treatments are not tied to rows. Put DMSO wells in every row. Consider a row-wise correction. |
 # 
-# **Weak or no batch effects:** the plate edge and the column have little effect on their own. They follow only small PCs (3–10% of the DMSO variation), or they share a PC with cell number. The plates as a whole do not differ, because each plate is normalized to its own DMSO cells.
+# **Weak or no batch effects:** the plate edge and the column have little effect on their own. They follow mostly small PCs (3–10% of the DMSO variation), or they share a PC with cell number. In CL2 at 24h, the edge follows a large PC (60%), but it does not change the distance from DMSO. The plates as a whole do not differ, because each plate is normalized to its own DMSO cells.
 # 
 # **Not testable with this design:** time point and imaging settings change together (the 24h plate used longer ER and AGP exposures). Cell line and plate half also change together (CL1 always in columns 1–12). So we make all comparisons within one plate and cell line.
 # 

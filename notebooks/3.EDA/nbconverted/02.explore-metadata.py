@@ -256,10 +256,10 @@ failing_wells
 # **Result: PASS.**
 # 
 # - The data hold 1,140 wells: 190 per cell line per plate, of which 127 are DMSO. The two well tables and the single-cell file agree on the cell count of every well.
-# - The wells hold 3,887,050 objects in total. 2,843,305 (73.1%) pass QC.
-# - Well QC: no well fails on all cells. 2 wells fail on QC-passing cells (fewer than 100), both on the 24h plate in CL1: N08 (CBK175924_2.0, 96 cells) and N10 (DMSO, 77 cells).
+# - The wells hold 3,589,150 objects in total. 2,848,703 (79.4%) pass QC.
+# - Well QC: no well fails on all cells. 2 wells fail on QC-passing cells (fewer than 100), both on the 24h plate in CL1: N08 (CBK175924_2.0, 97 cells) and N10 (DMSO, 87 cells).
 # - These wells stay in the cell count maps below. The other notebooks leave out their profiles.
-# - 8 wells have an image with no cells at all (see `1.quality-control/01.dataset-qc-report.ipynb`, section 3). After QC, 103 wells have lost at least one whole image to image QC.
+# - 7 wells have an image with no cells at all (see `1.quality-control/01.dataset-qc-report.ipynb`, section 3). After QC, 102 wells have lost at least one whole image to image QC.
 
 # ## 2. Screen design
 # 
@@ -619,8 +619,8 @@ qc_summary.select("time_point", "cell_line", "pct_pass", "pct_fail_image", "pct_
 # - On the 24h plate, CL1 has a block of low-count wells in columns 3–4 (rows F–N) and along rows M–N. These wells drop to about a third of the DMSO median. The 2 wells that fail well QC (black frames) sit in this area.
 # - CL2 at 24h is also lower in rows M–N, but less so.
 # - DMSO wells and treated wells in these areas are both low. So the cause is seeding or handling, not the treatments.
-# - CL1 loses a few more cells to QC than CL2 (67–73% pass vs 74–78%). Most of these cells fail profile QC (26–28% vs 21–25%), and most of those are debris objects.
-# - Image QC matters only for CL1 at 24h (5.7% of cells). It hits the same low-count area, where single wells keep as little as 3% of their cells.
+# - CL1 loses more cells to QC than CL2 (71–80% pass vs 83–85%). Most of these cells fail profile QC (19–23% vs 14–17%), and about half of those are debris objects.
+# - Image QC matters only for CL1 at 24h (5.7% of cells). It hits the same low-count area, where single wells keep as little as 4% of their cells.
 
 # ## 5. DMSO control wells
 # 
@@ -693,7 +693,7 @@ save_fig(fig, "05_dmso_cell-count-distribution")
 
 # **Result of 5a:**
 # 
-# - CL1 grows a little. The DMSO median is 3,300 (1h), 3,673 (4h) and 4,218 (24h) objects per well (1.28× from 1h to 24h). CL2 grows from 2,338 to 2,818 to 4,762 (2.04×).
+# - CL1 grows a little. The DMSO median is 3,046 (1h), 3,430 (4h) and 3,998 (24h) objects per well (1.31× from 1h to 24h). CL2 grows from 2,132 to 2,534 to 4,381 (2.05×).
 # - The spread passes on the 1h and 4h plates (CV 7–12%) and for CL2 at 24h (CV 10% for all cells, 15% for QC-passing cells).
 # - The spread fails for CL1 at 24h: CV 23% for all cells and 37% for QC-passing cells. 18 DMSO wells hold fewer than half the median of QC-passing cells. One of its DMSO wells (N10) has fewer than 100 QC-passing cells and fails well QC.
 
@@ -765,7 +765,7 @@ fig.suptitle("CL1 DMSO wells at 24h with the fewest QC-passing cells: one field 
 save_fig(fig, "06_dmso_low-count-example-images")
 
 
-# **Result of 5b:** these wells hold 2,348–3,008 cells, close to a normal count. QC removes most of them because their fields of view fail image QC: 89–95% of their cells sit in a failed field of view. Dense clumps of CL1 cells make the Mito image too bright. So the low QC-passing counts in these wells come from over-exposure, not from missing cells.
+# **Result of 5b:** these wells hold 2,198–2,865 cells, close to a normal count. QC removes most of them because their fields of view fail image QC: 89–95% of their cells sit in a failed field of view. Dense clumps of CL1 cells make the Mito image too bright. So the low QC-passing counts in these wells come from over-exposure, not from missing cells.
 
 # ### 5c. Position effects
 # 
@@ -816,13 +816,13 @@ pl.concat(lowest).sort(pl.col("time_point").cast(pl.Enum(plate_order)), "cell_li
 # **Result of 5c:**
 # 
 # - CL1 at 24h: DMSO wells in row N have 58% of the median count, and DMSO wells in column 4 have 61%.
-# - On this plate, edge wells have *more* cells than inner wells (117% vs 93%, p < 0.001), because the low-count area lies inside the plate. So this is not a classic edge effect.
-# - Elsewhere, the position effects are small. CL2 edge wells at 1h and 4h have slightly fewer cells (97% vs 101%, p ≤ 0.015).
-# - Apart from CL1 at 24h, no row or column falls below 87% of the median.
+# - On this plate, edge wells have *more* cells than inner wells (116% vs 92%, p < 0.001), because the low-count area lies inside the plate. So this is not a classic edge effect.
+# - Elsewhere, the position effects are small. CL2 edge wells at 1h and 4h have slightly fewer cells (96–97% vs 101–102%, p ≤ 0.005).
+# - Apart from CL1 at 24h, no row or column falls below 85% of the median.
 
 # ## Summary
 # 
-# **Data:** the layout files, the imaging records of the 3 plates, and 1,140 wells (3 plates × 2 cell lines × 190 wells, with 127 DMSO wells per cell line per plate). The wells hold 3.89 million objects, and 73.1% of them pass QC. 2 wells (N08 and N10, CL1, 24h plate) fail well QC, because they have fewer than 100 QC-passing cells.
+# **Data:** the layout files, the imaging records of the 3 plates, and 1,140 wells (3 plates × 2 cell lines × 190 wells, with 127 DMSO wells per cell line per plate). The wells hold 3.59 million objects, and 79.4% of them pass QC. 2 wells (N08 and N10, CL1, 24h plate) fail well QC, because they have fewer than 100 QC-passing cells.
 # 
 # **What we did:**
 # 
@@ -835,7 +835,7 @@ pl.concat(lowest).sort(pl.col("time_point").cast(pl.Enum(plate_order)), "cell_li
 # 
 # - All 3 plates use one layout, and CL2 repeats CL1 12 columns to the right. Per cell line and plate, there are 127 DMSO wells and 21 treatments × 3 wells, spread over the plate. The layout files agree with the profiles in every well.
 # - The 24h plate used a longer ER exposure (200 vs 100 ms), a longer AGP exposure (90 vs 80 ms) and a different Mito focus offset. Each plate took about 3.8 hours to image, row by row. The focus height changes smoothly.
-# - CL2 doubles from 1h to 24h (2,338 → 4,762 cells per DMSO well). CL1 grows 1.28× (3,300 → 4,218).
+# - CL2 doubles from 1h to 24h (2,132 → 4,381 cells per DMSO well). CL1 grows 1.31× (3,046 → 3,998).
 # - The 1h and 4h plates are even (DMSO CV 7–12%). On the 24h plate, CL1 has a low-count area (columns 3–4 rows F–N, and rows M–N), with row N at 58% of the median and a DMSO CV of 23%.
 # - This area also has the lowest share of cells that pass QC, and the 2 wells that fail well QC. In its emptiest DMSO wells, most cells sit in images that fail image QC because the Mito channel is over-exposed.
 # 
